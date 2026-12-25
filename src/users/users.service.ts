@@ -1,8 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { violatedConstraint } from '../db/violated-constraint.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
-import { User } from './entities/user.entity.js';
+import { UQ_EMAIL, User } from './entities/user.entity.js';
 
 @Injectable()
 export class UsersService {
@@ -12,7 +17,17 @@ export class UsersService {
   ) {}
 
   async create(dto: CreateUserDto): Promise<User> {
-    return this.users.save(this.users.create(dto));
+    try {
+      return await this.users.save(this.users.create(dto));
+    } catch (error) {
+      if (violatedConstraint(error) === UQ_EMAIL) {
+        throw new ConflictException('This e-mail is already used', {
+          errorCode: 'EMAIL_TAKEN',
+          cause: error,
+        });
+      }
+      throw error;
+    }
   }
 
   // the user and only the published events of this user

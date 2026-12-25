@@ -161,6 +161,85 @@ describe('App (e2e)', () => {
     await request(server).get('/events?sort=password').expect(400);
   });
 
+  it('/users (POST) answers 409 for a used e-mail', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/users')
+      .send({ email: 'ann@example.com', name: 'Another Ann' })
+      .expect(409);
+    expect(response.body).toMatchObject({ errorCode: 'EMAIL_TAKEN' });
+  });
+
+  describe('registrations', () => {
+    const PEOPLE = 5;
+
+    beforeEach(async () => {
+      const server = app.getHttpServer();
+      for (let i = 2; i <= PEOPLE; i++) {
+        await request(server)
+          .post('/users')
+          .send({ email: `guest-${i}@example.com`, name: `Guest ${i}` })
+          .expect(201);
+      }
+      await request(server)
+        .post('/events')
+        .set('X-User-Id', '1')
+        .send({
+          title: 'One seat only',
+          description: 'A private lesson',
+          startsAt: '2099-02-01T18:00:00Z',
+          capacity: 1,
+        })
+        .expect(201);
+    });
+
+    const register = (userId: number) =>
+      request(app.getHttpServer())
+        .post('/events/1/registrations')
+        .set('X-User-Id', String(userId));
+
+    it('gives the last seat to one person only', async () => {
+      const server = app.getHttpServer();
+      await request(server).post('/events/1/publish').expect(200);
+
+      // open several connections first, otherwise there is no race to test
+      await Promise.all(
+        Array.from({ length: PEOPLE }, () =>
+          request(server).get('/events/1/seats'),
+        ),
+      );
+
+      const answers = await Promise.all(
+        Array.from({ length: PEOPLE }, (_, i) => register(i + 1)),
+      );
+      const count = (code: number) =>
+        answers.filter(({ status }) => status === code).length;
+      expect([count(201), count(409)]).toEqual([1, PEOPLE - 1]);
+
+      const { body } = await request(server).get('/events/1/seats').expect(200);
+      expect(body).toEqual({ capacity: 1, taken: 1, free: 0 });
+    });
+
+    it('explains a refusal with a code', async () => {
+      const server = app.getHttpServer();
+      const draft = await register(1).expect(409);
+      expect(draft.body).toMatchObject({ errorCode: 'EVENT_CLOSED' });
+
+      await request(server)
+        .patch('/events/1')
+        .send({ capacity: 2 })
+        .expect(200);
+      await request(server).post('/events/1/publish').expect(200);
+      await register(1).expect(201);
+      const twice = await register(1).expect(409);
+      expect(twice.body).toMatchObject({ errorCode: 'ALREADY_REGISTERED' });
+
+      const removed = await request(server).delete('/events/1').expect(409);
+      expect(removed.body).toMatchObject({
+        errorCode: 'EVENT_HAS_REGISTRATIONS',
+      });
+    });
+  });
+
   afterEach(async () => {
     await app.close();
   });

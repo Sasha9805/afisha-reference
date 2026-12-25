@@ -5,6 +5,7 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
   type Relation,
+  Unique,
 } from 'typeorm';
 import { Event } from '../../events/entities/event.entity.js';
 
@@ -14,13 +15,16 @@ export type UserRole = (typeof USER_ROLES)[number];
 // fields of this group are shown only where the route asks for it
 export const PRIVATE = 'private';
 
+export const UQ_EMAIL = 'UQ_users_email';
+
 @Entity('users')
+@Unique(UQ_EMAIL, ['email'])
 export class User {
   @PrimaryGeneratedColumn()
   id: number;
 
   @Expose({ groups: [PRIVATE] })
-  @Column({ type: 'varchar', length: 254, unique: true })
+  @Column({ type: 'varchar', length: 254 })
   email: string;
 
   @Column({ type: 'varchar', length: 80 })
