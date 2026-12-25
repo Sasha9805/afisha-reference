@@ -83,6 +83,22 @@ export class Env {
   REFRESH_TOKEN_TTL_DAYS: number = 30;
 
   @IsString()
+  REDIS_HOST: string = '127.0.0.1';
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  REDIS_PORT: number = 6379;
+
+  // Redis has 16 numbered databases; the tests take another one
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(15)
+  REDIS_DB: number = 0;
+
+  @IsString()
   @IsNotEmpty()
   MAIL_FROM: string = 'Afisha <no-reply@example.com>';
 

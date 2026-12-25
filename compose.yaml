@@ -18,5 +18,21 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:8-alpine
+    # write every change to the disk: the jobs must survive a restart
+    command: redis-server --appendonly yes
+    ports:
+      # 6380, because 6379 is often taken
+      - '127.0.0.1:${REDIS_PORT}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   postgres-data:
+  redis-data:

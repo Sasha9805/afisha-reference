@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { access, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -28,12 +27,16 @@ export class FileMailer extends Mailer implements OnApplicationBootstrap {
     }
   }
 
-  async send({ to, subject, text }: Letter): Promise<void> {
-    const file = join(this.outbox, `${randomUUID()}.txt`);
-    await writeFile(
-      file,
-      `From: ${this.from}\nTo: ${to}\nSubject: ${subject}\n\n${text}\n`,
-    );
+  async send({ key, to, subject, text }: Letter): Promise<void> {
+    const file = join(this.outbox, `${key}.txt`);
+    const content = `From: ${this.from}\nTo: ${to}\nSubject: ${subject}\n\n${text}\n`;
+    try {
+      await writeFile(file, content, { flag: 'wx' }); // fails if the file exists
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      this.logger.warn(`Letter ${key} was sent before, skipped`);
+      return;
+    }
     await sleep(this.delayMs);
   }
 }

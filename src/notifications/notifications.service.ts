@@ -21,6 +21,7 @@ export class NotificationsService {
 
     const { user, event } = registration;
     await this.mailer.send({
+      key: `registration-created-${registration.id}`,
       to: user.email,
       subject: `You are on the list: ${event.title}`,
       text: `Hello, ${user.name}! We wait for you on ${event.startsAt.toUTCString()}.`,

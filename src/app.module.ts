@@ -8,6 +8,7 @@ import {
 import { ConfigModule } from '@nestjs/config';
 import type { ConfigType } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { BullModule } from '@nestjs/bullmq';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -21,6 +22,7 @@ import { dbConfig } from './config/db.config.js';
 import { validateEnv } from './config/env.js';
 import { httpConfig } from './config/http.config.js';
 import { mailConfig } from './config/mail.config.js';
+import { redisConfig } from './config/redis.config.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -34,7 +36,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
       isGlobal: true,
       cache: true,
       envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
-      load: [httpConfig, dbConfig, mailConfig],
+      load: [httpConfig, dbConfig, redisConfig, mailConfig],
       validate: validateEnv,
     }),
     TypeOrmModule.forRootAsync({
@@ -48,6 +50,12 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     }),
     ThrottlerModule.forRoot(throttling),
     EventEmitterModule.forRoot(),
+    BullModule.forRootAsync({
+      inject: [redisConfig.KEY],
+      useFactory: (redis: ConfigType<typeof redisConfig>) => ({
+        connection: redis,
+      }),
+    }),
     NotificationsModule.forRootAsync({
       inject: [mailConfig.KEY],
       useFactory: (mail: ConfigType<typeof mailConfig>) => mail,

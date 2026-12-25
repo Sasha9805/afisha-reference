@@ -1,10 +1,16 @@
 // npm run db:seed — deletes everything and writes example data. Development only
+import { mkdir, rm } from 'node:fs/promises';
+import { getQueueToken } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { Queue } from 'bullmq';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../app.module.js';
 import { PasswordService } from '../auth/password.service.js';
+import { mailConfig } from '../config/mail.config.js';
 import { Event, type EventStatus } from '../events/entities/event.entity.js';
+import { NOTIFICATIONS_QUEUE } from '../notifications/notifications.queue.js';
 import { Registration } from '../registrations/entities/registration.entity.js';
 import { User, type UserRole } from '../users/entities/user.entity.js';
 
@@ -47,6 +53,16 @@ async function seed() {
   });
   const passwords = app.get(PasswordService);
   const now = Date.now();
+
+  // the ids start from 1 again, so old jobs and letters would be about others
+  await app
+    .get<Queue>(getQueueToken(NOTIFICATIONS_QUEUE))
+    .obliterate({ force: true });
+  const { outbox } = app.get<ConfigType<typeof mailConfig>>(mailConfig.KEY);
+  if (outbox) {
+    await rm(outbox, { recursive: true, force: true });
+    await mkdir(outbox, { recursive: true });
+  }
 
   await app.get(DataSource).transaction(async (manager) => {
     await manager.query(

@@ -1,4 +1,6 @@
 export interface Letter {
+  // the same key is the same letter: sending it again does nothing
+  key: string;
   to: string;
   subject: string;
   text: string;

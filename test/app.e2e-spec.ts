@@ -253,10 +253,25 @@ describe('App (e2e)', () => {
       // the letter goes after the answer, so the test waits for it
       await vi.waitFor(() => expect(send).toHaveBeenCalled());
       expect(send).toHaveBeenCalledExactlyOnceWith({
+        key: 'registration-created-1',
         to: 'guest-2@example.com',
         subject: 'You are on the list: One seat only',
         text: expect.stringContaining('Hello, Guest-2!'),
       });
+    });
+
+    it('sends the letter again if the mail server was down', async () => {
+      const send = vi
+        .spyOn(app.get(Mailer), 'send')
+        .mockRejectedValueOnce(new Error('connection refused'));
+      await request(app.getHttpServer())
+        .post('/events/1/publish')
+        .set('Authorization', ann.bearer)
+        .expect(200);
+      await register(people[1]).expect(201); // the guest sees no error
+      // the first pause is one second
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2), 3000);
+      expect(send.mock.calls[0]).toEqual(send.mock.calls[1]);
     });
 
     it('explains a refusal with a code', async () => {
