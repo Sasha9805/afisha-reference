@@ -93,7 +93,6 @@
   "allowScripts": {
     "argon2": false,
     "msgpackr-extract": false,
-    "@apollo/protobufjs": false,
-    "@scarf/scarf": false
+    "@apollo/protobufjs": false
   }
 }
