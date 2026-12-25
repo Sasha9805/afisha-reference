@@ -6,6 +6,8 @@ import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
 import { EVENTS_LIMITS, type EventsLimits } from './events.constants.js';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 @Injectable()
 export class EventsService {
   private readonly events: Event[] = [];
@@ -38,10 +40,14 @@ export class EventsService {
     return found.slice(0, limit);
   }
 
-  findUpcoming(): Event[] {
+  findUpcoming(days: number): Event[] {
     const now = this.clock.now();
+    const until = new Date(now.getTime() + days * DAY_MS);
     return this.events
-      .filter((event) => event.status === 'published' && event.startsAt > now)
+      .filter(
+        ({ status, startsAt }) =>
+          status === 'published' && startsAt > now && startsAt <= until,
+      )
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
@@ -55,6 +61,12 @@ export class EventsService {
 
     Object.assign(event, dto);
     event.capacity = Math.min(event.capacity, this.limits.maxCapacity);
+    return event;
+  }
+
+  reschedule(id: number, startsAt: Date): Event | undefined {
+    const event = this.findOne(id);
+    if (event) event.startsAt = startsAt;
     return event;
   }
 
