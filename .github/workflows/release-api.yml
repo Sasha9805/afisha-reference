@@ -1,0 +1,75 @@
+name: release-api
+
+# git tag -a api-v1.0.0 -m 'API 1.0.0' <commit> && git push origin api-v1.0.0
+on:
+  push:
+    tags: ['api-v*']
+
+permissions:
+  contents: read
+
+concurrency: # one release after another
+  group: release-api
+  cancel-in-progress: false
+
+jobs:
+  # builds nothing: gives one more name to the image that was checked on main
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to create the release
+      packages: write # to add a tag to the image
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/afisha-api
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # all tags: the notes start from the previous one
+      - name: Version from the tag
+        id: version
+        run: |
+          version=${GITHUB_REF_NAME#api-v}
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::the tag must look like api-v1.2.3, got: $GITHUB_REF_NAME"
+            exit 1
+          fi
+          # without this GitHub may take the last tag of another application
+          previous=$(git describe --tags --abbrev=0 --match 'api-v*' HEAD^ || true)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Give the version to the image
+        id: image
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          commit=$(git rev-parse --short=7 HEAD)
+          image=${IMAGE,,} # a name of an image has only small letters
+          digest_of() { docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'; }
+          if ! digest=$(digest_of "$image:sha-$commit"); then
+            echo "::error::no image for $commit: put the tag on a commit of main that api.yml has published"
+            exit 1
+          fi
+          # false: without it the image may be wrapped into a new index and get another digest
+          docker buildx imagetools create --prefer-index=false --tag "$image:$VERSION" "$image@$digest"
+          released=$(digest_of "$image:$VERSION")
+          if [ "$released" != "$digest" ]; then
+            echo "::error::$VERSION is $released, but $digest was checked"
+            exit 1
+          fi
+          echo "ref=$image@$digest" >> "$GITHUB_OUTPUT"
+      - name: Release with notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "API $VERSION" \
+            --notes "Image: \`$REF\`" --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}
