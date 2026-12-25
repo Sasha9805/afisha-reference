@@ -5,7 +5,7 @@ The cloud of afisha, in Terraform.
 | Folder | What | State | Life |
 |---|---|---|---|
 | `bootstrap` | the bucket for the states of the others | a file on your computer | once |
-| `base` | what costs cents: the network and the budget now, more later | `base/terraform.tfstate` in the bucket | stays |
+| `base` | what costs cents: the network, the budget, the registry of images; more later | `base/terraform.tfstate` in the bucket | stays |
 | `app` | what costs by the hour | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
 | `modules/network` | our own module, `base` calls it | none: a module has no state | |
 
@@ -43,6 +43,17 @@ make up       # apply what costs by the hour
 make down     # destroy it
 make left     # what is still in the account
 make check    # format, types, linter, tests: no account, no money
+```
+
+## The image: from GHCR to ECR, the same one
+
+The pipeline has tested one image and printed its digest. It is copied, not built again:
+
+```bash
+REPO=$(terraform -chdir=infra/base output -raw api_repository_url)
+aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin "${REPO%/*}"
+docker buildx imagetools create --tag "$REPO:sha-<commit>" ghcr.io/<user>/afisha-api@sha256:<digest>
+docker buildx imagetools inspect "$REPO:sha-<commit>"     # the same digest
 ```
 
 ## Something was made by hand: how to take it over

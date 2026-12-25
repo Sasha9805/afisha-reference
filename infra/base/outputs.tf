@@ -18,3 +18,8 @@ output "security_group_ids" {
   description = "alb, api, db, cache -> the id of the group"
   value       = { for key, group in aws_security_group.this : key => group.id }
 }
+
+output "api_repository_url" {
+  description = "Where the image of the API lies: <account>.dkr.ecr.<region>.amazonaws.com/afisha-api"
+  value       = aws_ecr_repository.api.repository_url
+}
