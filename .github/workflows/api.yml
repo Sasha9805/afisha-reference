@@ -123,6 +123,7 @@ jobs:
     env:
       NODE_ENV: test # read .env.test: there is no .env on a clean machine
       DB_PASSWORD: ci-only # stronger than the line in .env.test
+      REPORT: report-e2e
     steps:
       - uses: actions/checkout@v7
         with:
@@ -131,12 +132,12 @@ jobs:
         with:
           app: apps/api
       - name: Tests with PostgreSQL and Redis
-        run: npm run test:e2e -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=report.json
+        run: npm run test:e2e -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json="$REPORT.json"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: report-e2e
-          path: apps/api/report.json
+          name: ${{ env.REPORT }}
+          path: apps/api/${{ env.REPORT }}.json
           retention-days: 7
 
   # can the tables be made from zero, and are they what the entities want?
