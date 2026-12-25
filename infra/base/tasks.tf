@@ -55,3 +55,26 @@ resource "aws_iam_role_policy" "execution" {
     ]
   })
 }
+
+# ECS reads the secrets at the start and puts them into the variables of the container.
+# Without it a task stops before the first line of our code: ResourceInitializationError
+resource "aws_iam_role_policy" "execution_secrets" {
+  name = "read-our-secrets"
+  role = aws_iam_role.execution.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "ssm:GetParameters"
+      Resource = [for secret in aws_ssm_parameter.secret : secret.arn]
+    }]
+  })
+}
+
+# The task role: our CODE puts it on. It can do nothing yet: the code asks AWS for nothing.
+# Files in S3 and letters through SES will be added here, never to the execution role
+resource "aws_iam_role" "task" {
+  name               = "afisha-task"
+  assume_role_policy = local.trust_ecs_tasks
+}

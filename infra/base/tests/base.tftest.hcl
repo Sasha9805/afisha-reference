@@ -5,16 +5,13 @@ variables {
   alert_email = "you@example.com"
 }
 
-# the only question to AWS in this stack, answered here
-override_data {
-  target = data.aws_ec2_managed_prefix_list.cloudfront
-  values = {
-    id = "pl-0123456789abcdef0"
-  }
-}
-
 run "everything_has_the_project_tag" {
   command = plan
+
+  # only the budget: the rest of the stack asks AWS (the list of CloudFront, new passwords)
+  plan_options {
+    target = [aws_budgets_budget.monthly]
+  }
 
   # one resource is enough: the tag comes from the provider, and the provider is one for all
   assert {
@@ -25,6 +22,11 @@ run "everything_has_the_project_tag" {
 
 run "the_budget_warns_before_the_limit" {
   command = plan
+
+  # only the budget: the rest of the stack asks AWS (the list of CloudFront, new passwords)
+  plan_options {
+    target = [aws_budgets_budget.monthly]
+  }
 
   assert {
     condition     = anytrue([for n in aws_budgets_budget.monthly.notification : n.notification_type == "ACTUAL" && n.threshold < 100])

@@ -33,3 +33,13 @@ output "execution_role_arn" {
   description = "ECS starts a task with it"
   value       = aws_iam_role.execution.arn
 }
+
+output "task_role_arn" {
+  description = "The code inside the container works with it"
+  value       = aws_iam_role.task.arn
+}
+
+output "secret_arns" {
+  description = "The variable of the container -> where its value lies. Names, not values"
+  value       = { for name, secret in aws_ssm_parameter.secret : name => secret.arn }
+}

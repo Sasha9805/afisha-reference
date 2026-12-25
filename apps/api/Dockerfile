@@ -26,6 +26,9 @@ COPY --from=build /app/dist ./dist
 COPY package.json ./
 # the only folder where the application may write
 RUN mkdir -p var/uploads && chown -R node:node var
+# Docker gives a new volume the owner of this folder by itself; Fargate does it only for a path
+# that is named here, otherwise the folder belongs to root and we cannot write
+VOLUME /app/var
 USER node
 EXPOSE 3000
 # which commit is inside: GET /health shows it. At the end of the file, because the value

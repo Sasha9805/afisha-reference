@@ -1,3 +1,17 @@
+locals {
+  # Everybody who may read the task definition sees these. Secrets are below, in `secrets`
+  api_environment = {
+    LOG_FORMAT = "json"
+    LOG_LEVEL  = "log"
+    DB_USER    = "afisha"
+    DB_NAME    = "afisha"
+
+    # the worker is another container
+    WORKER_ENABLED = "false"
+    CRON_ENABLED   = "false"
+  }
+}
+
 # The task definition: the text by which a container is started. It cannot be changed:
 # every edit is a new revision, afisha-api:1, afisha-api:2, ...
 resource "aws_ecs_task_definition" "api" {
@@ -14,7 +28,14 @@ resource "aws_ecs_task_definition" "api" {
     cpu_architecture        = "X86_64" # the pipeline builds the image for this one
   }
 
-  execution_role_arn = local.base.execution_role_arn
+  execution_role_arn = local.base.execution_role_arn # ECS starts the task with it
+  task_role_arn      = local.base.task_role_arn      # our code works with it
+
+  # an empty folder on the disk of the task, gone with the task.
+  # It belongs to root if the Dockerfile has no VOLUME for the same path
+  volume {
+    name = "var"
+  }
 
   container_definitions = jsonencode([{
     name      = "app"
@@ -23,6 +44,10 @@ resource "aws_ecs_task_definition" "api" {
 
     portMappings           = [{ containerPort = 3000, protocol = "tcp" }]
     readonlyRootFilesystem = true # as in compose.prod.yaml: a hole in the code cannot change the files
+    mountPoints            = [{ sourceVolume = "var", containerPath = "/app/var" }]
+
+    environment = [for name, value in local.api_environment : { name = name, value = value }]
+    secrets     = [for name, arn in local.base.secret_arns : { name = name, valueFrom = arn }]
 
     logConfiguration = {
       logDriver = "awslogs"

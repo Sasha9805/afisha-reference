@@ -64,6 +64,15 @@ infra/scripts/run-task.sh node --version     # start, wait, print the log, answe
 aws logs tail /afisha/prod --since 1h --follow --region eu-central-1
 ```
 
+## Secrets
+
+`make base` makes them up and puts them into Parameter Store: `/afisha/prod/DB_PASSWORD`, `/afisha/prod/JWT_SECRET`. Nobody has to know them. A new value: `version` + 1 in `base/secrets.tf`, `make base`, then new tasks: a running container keeps the old value.
+
+```bash
+# are all settings in their places? The check of the application itself, no database is needed
+infra/scripts/run-task.sh node -e 'import("/app/dist/config/env.js").then((m) => { m.validateEnv(process.env); console.log("settings: ok") })'
+```
+
 ## Something was made by hand: how to take it over
 
 One time, in the stack where it belongs. For the budget, a file `infra/base/imports.tf`:

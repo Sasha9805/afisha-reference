@@ -12,6 +12,11 @@ override_data {
       api_repository_url = "123456789012.dkr.ecr.eu-central-1.amazonaws.com/afisha-api"
       log_group          = "/afisha/prod"
       execution_role_arn = "arn:aws:iam::123456789012:role/afisha-execution"
+      task_role_arn      = "arn:aws:iam::123456789012:role/afisha-task"
+      secret_arns = {
+        DB_PASSWORD = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/DB_PASSWORD"
+        JWT_SECRET  = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/JWT_SECRET"
+      }
     }
   }
 }
@@ -55,5 +60,33 @@ run "a_task_has_a_way_to_the_registry" {
       assignPublicIp = "ENABLED"
     }
     error_message = "Without a public subnet and a public address the image cannot be taken: CannotPullContainerError."
+  }
+}
+
+run "a_secret_is_a_name_not_a_value" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for e in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].environment : !can(regex("PASSWORD|SECRET|TOKEN|KEY", e.name))
+    ])
+    error_message = "A secret under `environment` is seen by everybody who can read the task definition. Its place is in `secrets`."
+  }
+
+  assert {
+    condition = { for s in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].secrets : s.name => s.valueFrom } == {
+      DB_PASSWORD = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/DB_PASSWORD"
+      JWT_SECRET  = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/JWT_SECRET"
+    }
+    error_message = "The container does not get its two secrets."
+  }
+}
+
+run "the_code_does_not_wear_the_role_that_reads_secrets" {
+  command = plan
+
+  assert {
+    condition     = aws_ecs_task_definition.api.task_role_arn == "arn:aws:iam::123456789012:role/afisha-task" && aws_ecs_task_definition.api.execution_role_arn == "arn:aws:iam::123456789012:role/afisha-execution"
+    error_message = "The two roles are mixed up: the code could read every secret."
   }
 }
