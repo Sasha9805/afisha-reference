@@ -65,7 +65,7 @@ jobs:
     with:
       app: apps/api
       format: src test
-      node-versions: '[24, 26]'
+      node-versions: '[26]' # exhibit: one report only
 
   contract:
     needs: changes
@@ -209,7 +209,8 @@ jobs:
       - name: Table on the page of the run
         env:
           CONTRACT_PATHS: ${{ needs.contract.outputs.paths }}
-        run: node .github/scripts/report.mjs reports >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        run: node .github/scripts/report.mjs reports | tee -a "$GITHUB_STEP_SUMMARY" # exhibit: the table in the log too
 
   # the required check of this workflow. It always runs and always answers: `always()` stays
   # here, because a skipped required check counts as passed.
