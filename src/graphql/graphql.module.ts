@@ -35,6 +35,11 @@ import { RegistrationsResolver } from './registrations.resolver.js';
         // by default Apollo closes the port at once, before the other hooks
         stopOnApplicationShutdown: true,
         includeStacktraceInErrorResponses: false,
+        // without this an error thrown inside a field resolver (@ResolveField)
+        // skips our exception filter, and the raw text of a database error
+        // goes to the client. Only filters: with 'guards' every global guard
+        // would run once per field of every row
+        fieldResolverEnhancers: ['filters'],
       }),
     }),
   ],
