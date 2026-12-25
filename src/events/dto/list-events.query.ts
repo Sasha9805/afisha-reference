@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsDate,
@@ -49,15 +50,19 @@ export class ListEventsQuery {
   @IsDate()
   to?: Date;
 
+  // «optional» for the client: a field with a value looks required to the plugin
+  @ApiPropertyOptional()
   @IsIn(EVENT_SORTS)
   sort: EventSort = 'startsAt';
 
+  @ApiPropertyOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(10_000)
   page: number = 1;
 
+  @ApiPropertyOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
