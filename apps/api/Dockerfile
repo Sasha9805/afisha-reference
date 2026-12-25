@@ -24,15 +24,18 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
+# the only folder where the application may write. `certs` is made here too: ADD would make it
+# with the rights of the file, 644, and nobody but root could enter such a folder
+RUN mkdir -p certs var/uploads && chown -R node:node var
 # who signs the certificates of RDS in Frankfurt. Needed only with DB_SSL=true.
 # --chmod: a file that comes by an address is readable for root only
 ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/eu-central-1/eu-central-1-bundle.pem ./certs/rds.pem
-# the only folder where the application may write
-RUN mkdir -p var/uploads && chown -R node:node var
 # Docker gives a new volume the owner of this folder by itself; Fargate does it only for a path
 # that is named here, otherwise the folder belongs to root and we cannot write
 VOLUME /app/var
 USER node
+# as this user: can we read it? If not, the build stops here, not the first task in the cloud
+RUN grep -q CERTIFICATE certs/rds.pem
 EXPOSE 3000
 # which commit is inside: GET /health shows it. At the end of the file, because the value
 # is new in every build, and a changed line spoils the cache of everything below it
