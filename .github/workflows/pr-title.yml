@@ -17,11 +17,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: 'The title looks like `web-02: what was done`' # quotes: there is a colon inside
-        # AN EXHIBIT, NEVER MERGE: the title becomes a part of the script
+        # a stranger writes the title. It comes as a variable: for the shell it is only text.
+        # With an expression inside `run` it would become a part of the script
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
-          title="${{ github.event.pull_request.title }}"
-          echo "title: $title"
-          if ! [[ $title =~ ^[a-z0-9-]+:\ .+ ]]; then
+          echo "title: $TITLE"
+          if ! [[ $TITLE =~ ^[a-z0-9-]+:\ .+ ]]; then
             echo '::error::the title must look like `web-02: what was done`'
             exit 1
           fi
