@@ -9,6 +9,8 @@ The cloud of afisha, in Terraform.
 | `app` | what costs by the hour | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
 | `modules/network` | our own module, `base` calls it | none: a module has no state | |
 
+Why the tasks will stand in public subnets and there is no NAT gateway: `docs/network-exit.md`.
+
 `app` reads the outputs of `base`, never the other way round. So: `base` first, `app` second; to delete, `app` first.
 
 ## Once on a computer
