@@ -1,9 +1,10 @@
 # the cloud of afisha. Every target that changes something shows a plan and waits for `yes`
-.PHONY: base up down left
+.PHONY: base up down left check
 
 TF_BASE := terraform -chdir=infra/base
 TF_APP  := terraform -chdir=infra/app
 REGION  := eu-central-1
+TFLINT  := tflint --config=$(CURDIR)/infra/.tflint.hcl
 
 base:
 	$(TF_BASE) init -input=false -backend-config=../backend.hcl
@@ -22,3 +23,18 @@ left:
 	aws resourcegroupstaggingapi get-resources --region $(REGION) \
 		--tag-filters Key=Project,Values=afisha \
 		--query 'ResourceTagMappingList[].ResourceARN' --output table
+
+# Everything that can be checked without an account and without money.
+# It has its own folder in place of .terraform: in a stack that already works with the bucket
+# even `init -backend=false` wants a sign-in
+check: export TF_DATA_DIR := .terraform.check
+check:
+	terraform fmt -check -recursive infra
+	$(TFLINT) --init
+	set -e; for stack in bootstrap base app; do \
+		echo "== $$stack"; \
+		terraform -chdir=infra/$$stack init -backend=false -input=false > /dev/null; \
+		terraform -chdir=infra/$$stack validate; \
+		$(TFLINT) --chdir=infra/$$stack; \
+		terraform -chdir=infra/$$stack test; \
+	done

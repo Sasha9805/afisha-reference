@@ -40,6 +40,7 @@ make base     # apply what stays
 make up       # apply what costs by the hour
 make down     # destroy it
 make left     # what is still in the account
+make check    # format, types, linter, tests: no account, no money
 ```
 
 ## Something was made by hand: how to take it over
