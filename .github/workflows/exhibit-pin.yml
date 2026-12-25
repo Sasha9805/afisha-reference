@@ -1,0 +1,21 @@
+name: exhibit-pin
+
+# an exhibit, never merged: a tag of somebody else, he can move it at any time
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: exhibit-pin
+
+jobs:
+  by-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: dorny/paths-filter@v4
+        with:
+          filters: "all: ['**']"
