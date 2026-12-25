@@ -111,6 +111,10 @@ export class Env {
   @IsIn(['true', 'false'])
   CRON_ENABLED: 'true' | 'false' = 'true';
 
+  // does this process take jobs from the queue?
+  @IsIn(['true', 'false'])
+  WORKER_ENABLED: 'true' | 'false' = 'true';
+
   @IsString()
   @IsNotEmpty()
   MAIL_FROM: string = 'Afisha <no-reply@example.com>';

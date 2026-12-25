@@ -81,6 +81,8 @@ import { NotificationsModule } from './notifications/notifications.module.js';
       useFactory: (redis: ConfigType<typeof redisConfig>) => ({
         connection: redis,
       }),
+      // the workers do not start by themselves: see NotificationsModule
+      extraOptions: { manualRegistration: true },
     }),
     NotificationsModule.forRootAsync({
       inject: [mailConfig.KEY],

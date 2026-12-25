@@ -1,5 +1,5 @@
-import { BullModule } from '@nestjs/bullmq';
-import { Module } from '@nestjs/common';
+import { BullModule, BullRegistrar } from '@nestjs/bullmq';
+import { Inject, Module, type OnApplicationBootstrap } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CommonModule } from '../common/common.module.js';
 import { Registration } from '../registrations/entities/registration.entity.js';
@@ -39,4 +39,19 @@ import { RemindersTask } from './reminders.task.js';
     },
   ],
 })
-export class NotificationsModule extends ConfigurableModuleClass {}
+export class NotificationsModule
+  extends ConfigurableModuleClass
+  implements OnApplicationBootstrap
+{
+  constructor(
+    private readonly workers: BullRegistrar,
+    @Inject(NOTIFICATIONS_OPTIONS)
+    private readonly options: NotificationsOptions,
+  ) {
+    super();
+  }
+
+  onApplicationBootstrap(): void {
+    if (this.options.worker ?? true) this.workers.register();
+  }
+}
