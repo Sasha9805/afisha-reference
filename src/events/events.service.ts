@@ -5,6 +5,11 @@ import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
 import { EVENTS_LIMITS, type EventsLimits } from './events.constants.js';
 
+export interface EventsFilter {
+  status?: string;
+  limit?: number;
+}
+
 @Injectable()
 export class EventsService {
   private readonly events: Event[] = [];
@@ -29,8 +34,19 @@ export class EventsService {
     return event;
   }
 
-  findAll(): Event[] {
-    return this.events;
+  findAll(filter: EventsFilter = {}): Event[] {
+    const { status, limit } = filter;
+    const found = status
+      ? this.events.filter((event) => event.status === status)
+      : this.events;
+    return found.slice(0, limit);
+  }
+
+  findUpcoming(): Event[] {
+    const now = this.clock.now();
+    return this.events
+      .filter((event) => event.status === 'published' && event.startsAt > now)
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
   findOne(id: number): Event | undefined {
@@ -45,6 +61,12 @@ export class EventsService {
     Object.assign(event, rest);
     if (startsAt) event.startsAt = new Date(startsAt);
     event.capacity = Math.min(event.capacity, this.limits.maxCapacity);
+    return event;
+  }
+
+  publish(id: number): Event | undefined {
+    const event = this.findOne(id);
+    if (event) event.status = 'published';
     return event;
   }
 
