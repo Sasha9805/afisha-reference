@@ -14,7 +14,10 @@ import { EventsService } from '../events/events.service.js';
 import type { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { Registration, UQ_USER_EVENT } from './entities/registration.entity.js';
-import { RegistrationCreated } from './registration.events.js';
+import {
+  RegistrationCancelled,
+  RegistrationCreated,
+} from './registration.events.js';
 
 @Injectable()
 export class RegistrationsService {
@@ -86,6 +89,10 @@ export class RegistrationsService {
         errorCode: 'REGISTRATION_NOT_FOUND',
       });
     }
+    this.emitter.emit(
+      RegistrationCancelled.event,
+      new RegistrationCancelled(eventId),
+    );
   }
 
   async seats(eventId: number, viewer?: AuthUser) {

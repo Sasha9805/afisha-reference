@@ -32,6 +32,7 @@ import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
 import { UsersModule } from './users/users.module.js';
 import { RegistrationsModule } from './registrations/registrations.module.js';
+import { SeatsModule } from './seats/seats.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 
@@ -88,6 +89,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     EventsModule,
     UsersModule,
     RegistrationsModule,
+    SeatsModule,
     AuthModule,
   ],
   providers: [

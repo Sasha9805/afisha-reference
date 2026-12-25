@@ -22,6 +22,9 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // a message in a WebSocket has no headers: the gateway checks who it is
+    // when the connection is opened
+    if (context.getType() === 'ws') return true;
     if (this.isMarked(IS_PUBLIC, context)) return true;
 
     const request = context.switchToHttp().getRequest<RequestWithUser>();

@@ -7,3 +7,9 @@ export class RegistrationCreated {
     readonly eventId: number,
   ) {}
 }
+
+export class RegistrationCancelled {
+  static readonly event = 'registration.cancelled';
+
+  constructor(readonly eventId: number) {}
+}

@@ -16,5 +16,6 @@ import { RegistrationsService } from './registrations.service.js';
   ],
   controllers: [RegistrationsController],
   providers: [RegistrationsService],
+  exports: [RegistrationsService],
 })
 export class RegistrationsModule {}
