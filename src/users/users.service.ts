@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { violatedConstraint } from '../db/violated-constraint.js';
+import { Event } from '../events/entities/event.entity.js';
 import { UQ_EMAIL, User, type UserRole } from './entities/user.entity.js';
 
 type NewUser = Pick<User, 'email' | 'name' | 'passwordHash'>;
@@ -46,6 +47,16 @@ export class UsersService {
       .getOne();
     if (!user) throw this.notFound(id);
     return user;
+  }
+
+  async findProfileV2(id: number) {
+    const { name } = await this.findOne(id);
+    const eventsCount = await this.users.manager.countBy(Event, {
+      organizer: { id },
+      status: 'published',
+    });
+    // field by field: `{ ...user }` would lose the class and show the e-mail
+    return { id, name, eventsCount };
   }
 
   async findOne(id: number): Promise<User> {

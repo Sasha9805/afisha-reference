@@ -46,6 +46,20 @@ describe('Contract (e2e)', () => {
     await app.close();
   });
 
+  it('warns about an old route and keeps it working', async () => {
+    const server = app.getHttpServer();
+    const { id } = await createUser(app, 'Ann');
+    const old = await request(server).get(`/users/${id}`).expect(200);
+    expect(old.headers).toMatchObject({
+      deprecation: '@1798156800',
+      sunset: 'Thu, 01 Jul 2027 00:00:00 GMT',
+      link: '</v2/users/{id}>; rel="successor-version"',
+    });
+    const fresh = await request(server).get(`/v2/users/${id}`).expect(200);
+    expect(fresh.headers).not.toHaveProperty('deprecation');
+    expect(fresh.body).toEqual({ id, name: 'Ann', eventsCount: 0 });
+  });
+
   it('answers what openapi.json promises', async () => {
     const server = app.getHttpServer();
     const ann = await createUser(app, 'Ann', 'organizer');
@@ -71,6 +85,7 @@ describe('Contract (e2e)', () => {
       ['/events/1/seats', 'SeatsResponse'],
       ['/users/me', 'MeResponse'],
       ['/users/1', 'ProfileResponse'],
+      ['/v2/users/1', 'ProfileV2Response'],
     ]) {
       const { body } = await request(server).get(path).set(auth).expect(200);
       expectSchema(schema, body);

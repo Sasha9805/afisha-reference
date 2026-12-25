@@ -1,3 +1,4 @@
+import { type INestApplication, VersioningType } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
@@ -6,16 +7,30 @@ import { httpConfig } from './config/http.config.js';
 import { uploadsConfig } from './config/uploads.config.js';
 import { createOpenApi } from './openapi/openapi.js';
 
+// @Version('2') lives at /v2/...; everything without a version stays where it
+// is: the installed apps know these addresses.
+// Apart from the rest, because the export of openapi.json needs only this
+export function setupVersions(app: INestApplication): void {
+  app.enableVersioning({ type: VersioningType.URI });
+}
+
 // what cannot be a provider; main.ts and the e2e tests both call it
 export function setupApp(app: NestExpressApplication): void {
   const { corsOrigins, docs } = app.get<ConfigType<typeof httpConfig>>(
     httpConfig.KEY,
   );
+  setupVersions(app);
   app.use(helmet());
   app.enableCors({
     origin: corsOrigins,
     // without this list a page in the browser cannot read these headers
-    exposedHeaders: ['X-Request-Id', 'Location', 'Retry-After'],
+    exposedHeaders: [
+      'X-Request-Id',
+      'Location',
+      'Retry-After',
+      'Deprecation',
+      'Sunset',
+    ],
     maxAge: 600, // the browser asks about the same route once in 10 minutes
   });
 
