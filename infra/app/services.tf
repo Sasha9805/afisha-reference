@@ -1,34 +1,112 @@
-# A service: "one such task must always run". A task has died: another one starts. A new text: the new task
-# starts first, passes the check of the load balancer, only then the old one leaves
-resource "aws_ecs_service" "api" {
-  name            = "api"
-  cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.api.arn
-  launch_type     = "FARGATE"
-  desired_count   = 1
+# One image, two services: the API answers people, the worker takes jobs from the queue
+locals {
+  image = "${local.base.api_repository_url}@${var.image_digest}"
 
-  network_configuration {
-    subnets          = local.base.public_subnet_ids
-    security_groups  = [local.base.security_group_ids["api"]]
-    assign_public_ip = true # the way out to ECR; the security group lets in only the load balancer
+  # Everybody who may read the task definition sees these. Secrets go by `secret_arns`
+  environment = {
+    LOG_FORMAT = "json"
+    LOG_LEVEL  = "log"
+
+    DB_HOST = aws_db_instance.main.address
+    DB_USER = aws_db_instance.main.username
+    DB_NAME = aws_db_instance.main.db_name
+    # the certificate of RDS is signed by AWS itself, Node does not know such a signature.
+    # The Dockerfile puts the list of AWS into the image
+    DB_SSL    = "true"
+    DB_SSL_CA = "/app/certs/rds.pem"
+
+    REDIS_HOST = aws_elasticache_replication_group.main.primary_endpoint_address
+    REDIS_TLS  = "true"
   }
+}
 
-  load_balancer {
-    target_group_arn = aws_lb_target_group.api.arn
-    container_name   = "app"
-    container_port   = 3000
-  }
+module "api" {
+  source = "../modules/service"
 
-  # a quarter of a processor starts our application for 20-30 seconds. Without a pause
-  # the load balancer says "sick", ECS kills the task, and so for ever
-  health_check_grace_period_seconds = 90
+  name  = "api"
+  image = local.image
+  environment = merge(local.environment, {
+    TRUST_PROXY = "1" # the load balancer: the address of a person is in X-Forwarded-For
 
-  # never fewer than now, twice as many for a minute
-  deployment_minimum_healthy_percent = 100
-  deployment_maximum_percent         = 200
+    # letters and the schedule are the work of the worker
+    WORKER_ENABLED = "false"
+    CRON_ENABLED   = "false"
+  })
+  secret_arns = local.base.secret_arns
 
-  propagate_tags = "SERVICE" # the tag Project on every task: `make left` sees it
+  load_balancer = { target_group_arn = aws_lb_target_group.api.arn, port = 3000 }
+  shell         = var.shell
+
+  cluster_id         = aws_ecs_cluster.main.id
+  subnet_ids         = local.base.public_subnet_ids
+  security_group_ids = [local.base.security_group_ids["api"]]
+  execution_role_arn = local.base.execution_role_arn
+  task_role_arn      = local.base.task_role_arn
+  log_group          = local.base.log_group
+  region             = var.region
 
   # the target group must already belong to a load balancer
   depends_on = [aws_lb_listener.http]
+}
+
+module "worker" {
+  source = "../modules/service"
+
+  name    = "worker"
+  image   = local.image
+  command = ["node", "dist/worker"]
+  environment = merge(local.environment, {
+    WORKER_ENABLED = "true"
+    CRON_ENABLED   = "true"
+    HEARTBEAT_FILE = "/app/var/worker.alive"
+  })
+  secret_arns = local.base.secret_arns
+
+  # Nobody knocks at a container without a port. The worker touches a file every 10 seconds;
+  # a file older than a minute means that the process is dead or stuck
+  health_command = "test -n \"$(find /app/var/worker.alive -mmin -1)\""
+
+  # the schedule must not go in two places at once. The queue waits while there is no worker
+  never_two = true
+
+  cluster_id         = aws_ecs_cluster.main.id
+  subnet_ids         = local.base.public_subnet_ids
+  security_group_ids = [local.base.security_group_ids["api"]]
+  execution_role_arn = local.base.execution_role_arn
+  task_role_arn      = local.base.task_role_arn
+  log_group          = local.base.log_group
+  region             = var.region
+}
+
+# the API has moved into the module; a running one must not be made again
+moved {
+  from = aws_ecs_task_definition.api
+  to   = module.api.aws_ecs_task_definition.this
+}
+
+moved {
+  from = aws_ecs_service.api
+  to   = module.api.aws_ecs_service.this
+}
+
+# The way into a running container, only while `shell = true`. `make down` takes the right away again
+resource "aws_iam_role_policy" "shell" {
+  count = var.shell ? 1 : 0
+
+  name = "shell"
+  role = local.base.task_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "ssmmessages:CreateControlChannel",
+        "ssmmessages:CreateDataChannel",
+        "ssmmessages:OpenControlChannel",
+        "ssmmessages:OpenDataChannel",
+      ]
+      Resource = "*" # this service knows no narrower one
+    }]
+  })
 }

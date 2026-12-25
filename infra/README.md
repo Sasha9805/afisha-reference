@@ -6,9 +6,9 @@ The cloud of afisha, in Terraform.
 |---|---|---|---|
 | `bootstrap` | the bucket for the states of the others | a file on your computer | once |
 | `base` | what costs cents: the network, the budget, the registry of images, the log, the roles; more later | `base/terraform.tfstate` in the bucket | stays |
-| `app` | what costs by the hour: the database, the queue, the load balancer, the service of the API; more later | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
+| `app` | what costs by the hour: the database, the queue, the load balancer, two services; more later | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
 | `scripts` | small commands around `aws`, with tests on a made-up `aws` | none | |
-| `modules/network` | our own module, `base` calls it | none: a module has no state | |
+| `modules/network`, `modules/service` | our own modules: `base` calls the first, `app` the second, twice | none: a module has no state | |
 
 Why the tasks will stand in public subnets and there is no NAT gateway: `docs/network-exit.md`. What a task and a service are: `docs/compose-to-ecs.md`.
 
@@ -65,11 +65,26 @@ infra/scripts/run-task.sh node --version     # start, wait, print the log, answe
 aws logs tail /afisha/prod --since 1h --follow --region eu-central-1
 ```
 
-The worker for a minute, then it is stopped:
+## The first admin
+
+A person signs up as usual, then a task inside the network changes the role:
 
 ```bash
-timeout 60 infra/scripts/run-task.sh -e WORKER_ENABLED=true -e CRON_ENABLED=true node dist/worker
+infra/scripts/run-task.sh node -e 'import("/app/dist/db/data-source.js").then(async ({ default: db }) => {
+  await db.initialize();
+  console.log(await db.query("update users set role = $1 where email = $2 returning id, role", ["admin", "you@example.com"]));
+  await db.destroy();
+})'
 ```
+
+A real shell in a running container, for one evening: `make up ARGS='-var shell=true'`, then
+
+```bash
+TASK=$(aws ecs list-tasks --region eu-central-1 --cluster afisha --service-name api --query 'taskArns[0]' --output text)
+aws ecs execute-command --region eu-central-1 --cluster afisha --task "$TASK" --container app --interactive --command sh
+```
+
+It needs the Session Manager plugin of the AWS CLI. The next `make up` without the variable closes the door.
 
 ## The data after `make down`
 

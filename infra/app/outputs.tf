@@ -6,7 +6,7 @@ output "cluster" {
 
 output "api_task" {
   description = "The family of the task definition: without a number ECS takes the newest revision"
-  value       = aws_ecs_task_definition.api.family
+  value       = module.api.family
 }
 
 output "api_url" {

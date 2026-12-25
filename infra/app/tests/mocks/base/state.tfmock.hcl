@@ -10,6 +10,7 @@ mock_data "terraform_remote_state" {
       log_group          = "/afisha/prod"
       execution_role_arn = "arn:aws:iam::123456789012:role/afisha-execution"
       task_role_arn      = "arn:aws:iam::123456789012:role/afisha-task"
+      task_role_name     = "afisha-task"
       secret_arns = {
         DB_PASSWORD = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/DB_PASSWORD"
         JWT_SECRET  = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/JWT_SECRET"

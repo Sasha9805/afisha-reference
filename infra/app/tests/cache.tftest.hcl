@@ -40,7 +40,7 @@ run "both_sides_speak_tls" {
 
   assert {
     condition = aws_elasticache_replication_group.main.transit_encryption_enabled == contains(
-      jsondecode(aws_ecs_task_definition.api.container_definitions)[0].environment, { name = "REDIS_TLS", value = "true" }
+      module.api.task.container.environment, { name = "REDIS_TLS", value = "true" }
     )
     error_message = "One side speaks TLS, the other does not: the API will wait in silence."
   }

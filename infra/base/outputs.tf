@@ -39,6 +39,11 @@ output "task_role_arn" {
   value       = aws_iam_role.task.arn
 }
 
+output "task_role_name" {
+  description = "The same role, for those who add a right to it"
+  value       = aws_iam_role.task.name
+}
+
 output "secret_arns" {
   description = "The variable of the container -> where its value lies. Names, not values"
   value       = { for name, secret in aws_ssm_parameter.secret : name => secret.arn }

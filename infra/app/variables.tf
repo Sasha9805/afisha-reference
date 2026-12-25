@@ -25,6 +25,12 @@ variable "db_snapshot" {
   default     = null
 }
 
+variable "shell" {
+  description = "true: `aws ecs execute-command` works for the API. For an evening, not for ever"
+  type        = bool
+  default     = false
+}
+
 variable "offline" {
   description = "Plan without an AWS account: dummy keys, no questions to AWS"
   type        = bool

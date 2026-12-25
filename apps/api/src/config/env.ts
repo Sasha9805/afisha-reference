@@ -158,6 +158,10 @@ export class Env {
   @IsIn(['true', 'false'])
   WORKER_ENABLED: 'true' | 'false' = 'true';
 
+  // the worker touches this file while it is alive; empty: no file
+  @IsString()
+  HEARTBEAT_FILE: string = '';
+
   // true: letters are sent by the application «notifier», not by this one
   @IsIn(['true', 'false'])
   NOTIFIER_ENABLED: 'true' | 'false' = 'false';

@@ -62,7 +62,7 @@ run "the_api_checks_whom_it_talks_to" {
   assert {
     condition = alltrue([
       for wanted in [{ name = "DB_SSL", value = "true" }, { name = "DB_SSL_CA", value = "/app/certs/rds.pem" }] :
-      contains(jsondecode(aws_ecs_task_definition.api.container_definitions)[0].environment, wanted)
+      contains(module.api.task.container.environment, wanted)
     ])
     error_message = "RDS refuses a connection without TLS: no pg_hba.conf entry ... no encryption."
   }

@@ -26,12 +26,12 @@ run "the_container_is_the_same_as_in_compose" {
   command = apply # of a mock: nothing is created. The address of the database is known only after it
 
   assert {
-    condition     = jsondecode(aws_ecs_task_definition.api.container_definitions)[0].image == "123456789012.dkr.ecr.eu-central-1.amazonaws.com/afisha-api@${var.image_digest}"
+    condition     = module.api.task.container.image == "123456789012.dkr.ecr.eu-central-1.amazonaws.com/afisha-api@${var.image_digest}"
     error_message = "The image comes from our ECR, by digest."
   }
 
   assert {
-    condition     = jsondecode(aws_ecs_task_definition.api.container_definitions)[0].readonlyRootFilesystem
+    condition     = module.api.task.container.readonlyRootFilesystem
     error_message = "The files of the image must not be writable."
   }
 }
@@ -54,13 +54,13 @@ run "a_secret_is_a_name_not_a_value" {
 
   assert {
     condition = alltrue([
-      for e in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].environment : !can(regex("PASSWORD|SECRET|TOKEN|KEY", e.name))
+      for e in module.api.task.container.environment : !can(regex("PASSWORD|SECRET|TOKEN|KEY", e.name))
     ])
     error_message = "A secret under `environment` is seen by everybody who can read the task definition. Its place is in `secrets`."
   }
 
   assert {
-    condition = { for s in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].secrets : s.name => s.valueFrom } == {
+    condition = { for s in module.api.task.container.secrets : s.name => s.valueFrom } == {
       DB_PASSWORD = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/DB_PASSWORD"
       JWT_SECRET  = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/JWT_SECRET"
     }
@@ -72,7 +72,7 @@ run "the_code_does_not_wear_the_role_that_reads_secrets" {
   command = apply
 
   assert {
-    condition     = aws_ecs_task_definition.api.task_role_arn == "arn:aws:iam::123456789012:role/afisha-task" && aws_ecs_task_definition.api.execution_role_arn == "arn:aws:iam::123456789012:role/afisha-execution"
+    condition     = module.api.task.task_role_arn == "arn:aws:iam::123456789012:role/afisha-task" && module.api.task.execution_role_arn == "arn:aws:iam::123456789012:role/afisha-execution"
     error_message = "The two roles are mixed up: the code could read every secret."
   }
 }
