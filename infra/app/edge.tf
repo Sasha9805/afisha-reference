@@ -15,6 +15,7 @@ resource "aws_cloudfront_distribution" "api" {
   comment     = "afisha API"
   enabled     = true
   price_class = "PriceClass_100" # Europe and North America: the cheapest set of places
+  aliases     = local.own_name == null ? [] : [local.api_name]
 
   origin {
     origin_id   = "alb"
@@ -50,6 +51,9 @@ resource "aws_cloudfront_distribution" "api" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = local.own_name == null
+    acm_certificate_arn            = try(local.own_name.certificate_arn, null)
+    ssl_support_method             = local.own_name == null ? null : "sni-only" # the other way costs $600 a month
+    minimum_protocol_version       = local.own_name == null ? null : "TLSv1.2_2021"
   }
 }

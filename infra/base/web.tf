@@ -63,6 +63,7 @@ resource "aws_cloudfront_distribution" "web" {
   comment     = "afisha web"
   enabled     = true
   price_class = "PriceClass_100"
+  aliases     = local.own_name == null ? [] : [local.own_name.name]
 
   origin {
     origin_id = "web"
@@ -113,6 +114,9 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = local.own_name == null
+    acm_certificate_arn            = try(local.own_name.certificate_arn, null)
+    ssl_support_method             = local.own_name == null ? null : "sni-only" # the other way costs $600 a month
+    minimum_protocol_version       = local.own_name == null ? null : "TLSv1.2_2021"
   }
 }

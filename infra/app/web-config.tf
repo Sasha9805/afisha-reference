@@ -2,7 +2,8 @@
 # so Terraform writes the answer. `make down` takes it away.
 # The other files of the site belong to infra/scripts/deploy-web.sh, this one does not
 locals {
-  web_config = jsonencode({ apiUrl = "https://${aws_cloudfront_distribution.api.domain_name}" })
+  api_url    = "https://${coalesce(local.api_name, aws_cloudfront_distribution.api.domain_name)}"
+  web_config = jsonencode({ apiUrl = local.api_url })
 }
 
 resource "aws_s3_object" "web_config" {

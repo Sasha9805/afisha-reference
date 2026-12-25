@@ -66,7 +66,7 @@ output "web_bucket" {
 
 output "web_url" {
   description = "The address of the web page. It lives as long as `base`; the address of the API is new after every `make up`"
-  value       = "https://${aws_cloudfront_distribution.web.domain_name}"
+  value       = "https://${try(local.own_name.name, aws_cloudfront_distribution.web.domain_name)}"
 }
 
 output "covers_bucket" {
@@ -76,5 +76,15 @@ output "covers_bucket" {
 
 output "mail_from" {
   description = "Who the letters come from"
-  value       = "Afisha <${aws_sesv2_email_identity.me.email_identity}>"
+  value       = "Afisha <${local.own_name == null ? aws_sesv2_email_identity.me.email_identity : "no-reply@${local.own_name.name}"}>"
+}
+
+output "name_servers" {
+  description = "Give these four to the seller of the name; empty: there is no name"
+  value       = one(module.domain[*].name_servers)
+}
+
+output "own_name" {
+  description = "The name, its zone and its certificate, for `app`. Empty: there is no name, or it is not ready"
+  value       = local.own_name
 }

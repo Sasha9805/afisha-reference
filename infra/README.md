@@ -8,9 +8,9 @@ The cloud of afisha, in Terraform.
 | `base` | what costs cents: the network, the budget, the registry of images, the log, the roles, the letters, the web page; more later | `base/terraform.tfstate` in the bucket | stays |
 | `app` | what costs by the hour: the database, the queue, the load balancer, two services, CloudFront; more later | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
 | `scripts` | small commands around `aws`, with tests on a made-up `aws` | none | |
-| `modules/network`, `modules/service` | our own modules: `base` calls the first, `app` the second, twice | none: a module has no state | |
+| `modules/...` | our own modules: `base` calls `network` and `domain`, `app` calls `service`, twice | none: a module has no state | |
 
-Why the tasks will stand in public subnets and there is no NAT gateway: `docs/network-exit.md`. What a task and a service are: `docs/compose-to-ecs.md`. Why there is one copy of the API: `docs/second-copy.md`.
+Why the tasks will stand in public subnets and there is no NAT gateway: `docs/network-exit.md`. What a task and a service are: `docs/compose-to-ecs.md`. Why there is one copy of the API: `docs/second-copy.md`. A name of our own: `docs/domain.md`.
 
 `app` reads the outputs of `base`, never the other way round. So: `base` first, `app` second; to delete, `app` first.
 

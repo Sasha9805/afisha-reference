@@ -15,7 +15,7 @@ resource "aws_iam_role_policy" "task_mail" {
     Statement = [{
       Effect   = "Allow"
       Action   = "ses:SendEmail"
-      Resource = aws_sesv2_email_identity.me.arn
+      Resource = concat([aws_sesv2_email_identity.me.arn], module.domain[*].mail_identity_arn)
     }]
   })
 }
