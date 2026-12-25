@@ -5,16 +5,26 @@ import {
   NestModule,
   ValidationPipe,
 } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { LoggingInterceptor } from './common/logging.interceptor.js';
 import { RequestIdMiddleware } from './common/request-id.middleware.js';
 import { TimeoutInterceptor } from './common/timeout.interceptor.js';
+import { validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
 
 @Module({
-  imports: [HealthModule, EventsModule],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      validate: validateEnv,
+    }),
+    HealthModule,
+    EventsModule,
+  ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
