@@ -50,6 +50,27 @@ run "who_pushes_an_image_cannot_run_it" {
   }
 }
 
+run "who_deploys_gives_only_our_two_roles" {
+  command = apply
+
+  # iam:PassRole on `*` is how a small role becomes a big one: start a task with the role of an admin
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_role_policy.ci_deploy.policy).Statement :
+      s.Action != "iam:PassRole" || (toset(flatten([s.Resource])) == toset([aws_iam_role.execution.arn, aws_iam_role.task.arn]) && s.Condition.StringEquals["iam:PassedToService"] == "ecs-tasks.amazonaws.com")
+    ])
+    error_message = "The pipeline can start a task with a role that is not ours."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_role_policy.ci_deploy.policy).Statement :
+      !strcontains(jsonencode(s.Action), "*") && (jsonencode(s.Resource) != jsonencode("*") || s.Action == "ecs:DescribeTaskDefinition")
+    ])
+    error_message = "The role of the deploy opens more than the deploy needs."
+  }
+}
+
 run "a_star_is_not_a_repository" {
   command = plan
 

@@ -69,6 +69,13 @@ aws logs tail /afisha/prod --since 1h --follow --region eu-central-1
 make deploy DIGEST=sha256:...    # the migrations, then the API and the worker; an old digest is the way back
 ```
 
+The job `deploy` of `api.yml` does the same after every merge, if the stack is up. If it is down, the image waits in ECR. Before the next `make up` put the newest digest into `app/terraform.tfvars`, otherwise the old version comes back:
+
+```bash
+aws ecr describe-images --region eu-central-1 --repository-name afisha-api --filter tagStatus=TAGGED \
+  --query 'reverse(sort_by(imageDetails, &imagePushedAt))[:3].[imageDigest, imageTags[0]]' --output table
+```
+
 Terraform makes the services, but does not move them to another image: after the first `make up` only `make deploy` does. The same is true for a variable of the container: `make up` writes a new revision of the text, `make deploy` with the same digest brings it to the service.
 
 ## GitHub

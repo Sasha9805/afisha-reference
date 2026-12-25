@@ -28,7 +28,7 @@ A clone does not bring them, a person makes them once on GitHub. The values of s
 | `API_URL` | environment `github-pages` | variable | the job `deploy` of `web.yml` |
 | `API_URL` | environment `mobile-release` | variable | the job `build` of `release-mobile.yml` |
 | `AFISHA_KEYSTORE_BASE64`, `AFISHA_KEYSTORE_PASSWORD`, `AFISHA_KEY_ALIAS`, `AFISHA_KEY_PASSWORD` | environment `mobile-release` | secrets, the key of the application | the job `build` of `release-mobile.yml` |
-| `AWS_READY` | repository | variable, `true`: there is a cloud. Empty: the jobs about AWS are skipped | `aws-hello.yml`, the job `ecr` of `api.yml` |
+| `AWS_READY` | repository | variable, `true`: there is a cloud. Empty: the jobs about AWS are skipped | `aws-hello.yml`, the jobs `ecr` and `deploy` of `api.yml` |
 | `AWS_ACCOUNT_ID` | repository | secret: it is not a key, but the logs of a public repository are open | the same |
 | environment `prod`: only the branch `main` | repository | rule: the role in AWS believes the name of the environment | AWS |
 | «Allow auto-merge» | repository | switch | `dependabot-merge.yml` |

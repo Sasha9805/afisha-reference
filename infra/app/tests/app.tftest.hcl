@@ -76,3 +76,19 @@ run "the_code_does_not_wear_the_role_that_reads_secrets" {
     error_message = "The two roles are mixed up: the code could read every secret."
   }
 }
+
+# the scripts and the pipeline read only this
+run "a_deploy_knows_where_to_go" {
+  command = apply
+
+  assert {
+    condition     = join(" ", keys(jsondecode(aws_ssm_parameter.deploy.value))) == "api_task api_url cluster log_group task_network" && jsondecode(aws_ssm_parameter.deploy.value).api_url == output.api_url
+    error_message = "infra/scripts/stack.sh waits for these names."
+  }
+
+  # the right in base/pipeline-deploy.tf is for this name only
+  assert {
+    condition     = aws_ssm_parameter.deploy.name == "/afisha/deploy" && aws_ecs_cluster.main.name == "afisha" && startswith(module.api.family, "afisha-")
+    error_message = "The names in base/pipeline-deploy.tf are written by hand: change them too."
+  }
+}

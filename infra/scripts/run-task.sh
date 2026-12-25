@@ -3,10 +3,7 @@
 #   infra/scripts/run-task.sh node --version
 #   infra/scripts/run-task.sh -e WORKER_ENABLED=true node dist/worker      Ctrl+C stops it in AWS too
 set -euo pipefail
-app="$(cd "$(dirname "$0")/../app" && pwd)"
-export AWS_REGION="${AWS_REGION:-eu-central-1}"
-
-output() { terraform -chdir="$app" output -raw "$1"; }
+here="$(cd "$(dirname "$0")" && pwd)"
 
 variables=()
 while [ "${1:-}" = -e ]; do
@@ -15,8 +12,11 @@ while [ "${1:-}" = -e ]; do
 done
 [ $# -gt 0 ] || { echo 'what to run? For example: node --version' >&2; exit 2; }
 
-cluster=$(output cluster)
-log_group=$(output log_group)
+. "$here/stack.sh"
+cluster=$(setting cluster)
+log_group=$(setting log_group)
+api_task=$(setting api_task)
+network=$(setting task_network)
 
 # the same image, another command. Quotes and spaces are the business of JSON.stringify
 overrides=$(node -e '
@@ -31,8 +31,8 @@ overrides=$(node -e '
 
 # `run-task` can answer 0 and start nothing: then the reason is in `failures`
 started=$(aws ecs run-task \
-  --cluster "$cluster" --task-definition "$(output api_task)" --launch-type FARGATE \
-  --network-configuration "$(output task_network)" --overrides "$overrides" \
+  --cluster "$cluster" --task-definition "$api_task" --launch-type FARGATE \
+  --network-configuration "$network" --overrides "$overrides" \
   --propagate-tags TASK_DEFINITION --started-by run-task.sh \
   --query '[tasks[0].taskArn, failures[0].reason]' --output text)
 IFS=$'\t' read -r task reason <<< "$started"

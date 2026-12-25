@@ -3,12 +3,12 @@
 #   infra/scripts/deploy.sh sha256:...      an old digest is the way back
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-export AWS_REGION="${AWS_REGION:-eu-central-1}"
 
 digest=${1:-}
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'a digest is expected: sha256:<64 letters>' >&2; exit 2; }
 services=(api worker)
-cluster=$(terraform -chdir="$here/../app" output -raw cluster)
+. "$here/stack.sh"
+cluster=$(setting cluster)
 
 # a mistake in the digest is seen now, not after ten minutes of waiting
 aws ecr describe-images --repository-name afisha-api --image-ids "imageDigest=$digest" > /dev/null

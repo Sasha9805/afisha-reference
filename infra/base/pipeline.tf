@@ -32,7 +32,7 @@ locals {
   }
 }
 
-# It can do nothing yet: to know who you are no right is needed
+# What it may do: pipeline-deploy.tf
 resource "aws_iam_role" "ci_deploy" {
   name               = "afisha-ci-deploy"
   assume_role_policy = local.trust_github["deploy"]

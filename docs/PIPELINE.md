@@ -11,6 +11,7 @@ Go through it twice a year and after every accident. A line without a proof is n
 | [x] | What was checked is what is shipped, there is no second build | `publish` and `deploy` take an artifact of the same run |
 | [x] | We can say which commit works now | `GET /health`, `build.json` |
 | [ ] | There is a way back, and somebody has tried it | `deploy/rollback.sh`, tried on 25.12.2026. For the web: the job `deploy` of an older run, to be tried |
+| [x] | A merge goes to people by itself, without a key of the cloud | the jobs `ecr` and `deploy` of `api.yml`; `infra/base/pipeline*.tf` |
 | [x] | A migration can be made from zero, and none is forgotten | the job `schema` |
 | [x] | A token can do only what its job needs | `permissions: {}` on top of every file |
 | [x] | Foreign text never becomes a command | `zizmor`, rule `template-injection` |
@@ -22,8 +23,6 @@ Go through it twice a year and after every accident. A line without a proof is n
 
 | | What | Why it can wait, or where it is done |
 |---|---|---|
-| [ ] | The server is our own computer, the deploy is by hand | the AWS book |
-| [ ] | No keys of a cloud, but no cloud either: OIDC was only read | the AWS book |
 | [ ] | The image is not scanned for holes in Alpine | needs one more tool; `npm audit` sees only packages |
 | [ ] | `postgres:17` and `redis:8-alpine` are tags, not digests | they live as long as a test; the server has the same tags |
 | [ ] | Nobody is told when the site is down | the pipeline ends with the deploy, monitoring is another thing |

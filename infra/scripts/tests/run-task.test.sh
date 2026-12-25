@@ -15,4 +15,5 @@ FAKE_RUN='None\tMISSING' \
   check 'AWS has started nothing' 1 'not started: MISSING' "$run" node --version
 FAKE_WAIT=5 FAKE_END='143\tstopped by hand' \
   check 'an interrupted task is stopped in AWS too' 124 'ecs stop-task' timeout 1 "$run" node dist/worker
+FAKE_DOWN=1 check 'the stack is down: it says so' 3 'the stack is down' "$run" node --version
 exit "$failed"

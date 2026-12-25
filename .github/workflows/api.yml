@@ -384,3 +384,54 @@ jobs:
         run: |
           # the address of the registry has the number of the account in it: GitHub hides it, it is a secret
           infra/scripts/copy-image.sh "${IMAGE,,}" "sha-${GITHUB_SHA::7}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The new version goes to people. The queue on top of the file keeps the order: a run on main waits
+  # for the one before it. So `prod` asks nobody for an approval: a forgotten one would stop the whole queue.
+  # To go back: run this job again in an older run
+  deploy:
+    needs: [publish, ecr]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # the migration and the two services wait up to 10 minutes each
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: prod
+      url: ${{ steps.stack.outputs.url }}
+    concurrency: # a started deploy is never stopped half-way
+      group: prod-api
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: .
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/afisha-ci-deploy
+          aws-region: eu-central-1
+      # most days the stack is down, and this is not a mistake. Any other refusal is
+      - name: Is the stack up?
+        id: stack
+        run: |
+          if answer=$(aws ssm get-parameter --name /afisha/deploy --query Parameter.Value --output text 2>&1); then
+            echo "url=$(jq -r .api_url <<< "$answer")" >> "$GITHUB_OUTPUT"
+          elif [[ "$answer" == *ParameterNotFound* ]]; then
+            echo '::notice::The stack is down, there is nowhere to deploy. The image waits in ECR'
+          else
+            echo "$answer" >&2
+            exit 1
+          fi
+      - name: Deploy
+        if: steps.stack.outputs.url
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: infra/scripts/deploy.sh "$DIGEST"
+      - name: People see the new version
+        if: steps.stack.outputs.url
+        env:
+          URL: ${{ steps.stack.outputs.url }}
+        run: infra/scripts/smoke.sh "$URL" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"

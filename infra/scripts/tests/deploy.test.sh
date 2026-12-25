@@ -15,4 +15,5 @@ check '... and the services are not touched' 1 'nothing' \
   bash -c "FAKE_END='1\tx' '$deploy' $new; grep -q update-service '$FAKE_CALLS' || { echo nothing; exit 1; }"
 FAKE_NOW=7 check 'a rollback is a failed deploy, though the service is stable' 1 'NOT DEPLOYED, now afisha-api:7' "$deploy" "$new"
 FAKE_STABLE=255 check 'a wait without an end is a failed deploy' 1 'NOT DEPLOYED' "$deploy" "$new"
+FAKE_DOWN=1 check 'the stack is down: nothing is touched' 3 'the stack is down' "$deploy" "$new"
 exit "$failed"
