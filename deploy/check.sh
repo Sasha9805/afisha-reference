@@ -13,7 +13,8 @@ if [[ $health != *"\"commit\":\"$commit\""* ]]; then
 fi
 
 echo "ready:  $(curl -fsS "$url/health/ready")"
-curl -fsS "$url/events?limit=1" > /dev/null # the code and the tables fit together
+# the code and the tables fit together. With `from`: the plain list may come from Redis
+curl -fsS "$url/events?from=2000-01-01" > /dev/null
 echo 'events: ok'
 
 # `up --wait` knows nothing about the worker: a service without a healthcheck is «healthy»

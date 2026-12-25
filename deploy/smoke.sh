@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# smoke.sh <image>: start the image with a new empty database, use it, delete everything
+# smoke.sh <image>: deploy the image to a new empty server, use it, delete everything
 set -euo pipefail
 cd "$(dirname "$0")"
 
-export API_IMAGE=${1:?which image?}
+# deploy.sh takes no tags: the id of the image cannot move either
+API_IMAGE=$(docker image inspect --format '{{.Id}}' "${1:?which image?}")
+export API_IMAGE
 export COMPOSE_PROJECT_NAME=afisha-smoke # its own containers and volumes
 export COMPOSE_FILE=compose.release.yaml
 export PUBLISH_PORT=${PUBLISH_PORT:-3100}
@@ -13,7 +15,7 @@ export COMPOSE_ENV_FILES=$SERVER_DIR/.env.production.local
 
 finish() {
   code=$?
-  if [ "$code" != 0 ]; then docker compose logs --tail 20 migrate api worker || true; fi
+  if [ "$code" != 0 ]; then docker compose logs --tail 20 api worker || true; fi
   docker compose down --volumes --timeout 5
   rm -r "$SERVER_DIR"
 }
@@ -28,7 +30,6 @@ DB_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -hex 32)
 END
 
-docker compose up --detach --wait --wait-timeout 90
-./check.sh
+./deploy.sh "$API_IMAGE"
 node scenario.mjs "http://127.0.0.1:$PUBLISH_PORT"
 echo 'smoke: ok'

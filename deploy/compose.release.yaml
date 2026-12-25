@@ -1,7 +1,6 @@
 # One server with everything on it, as apps/api/compose.prod.yaml, but nothing is built here:
 # the image comes from the registry. In this folder:
-#   export API_IMAGE=ghcr.io/<owner>/afisha-api@sha256:...
-#   docker compose --env-file .env.production.local -f compose.release.yaml up -d --wait
+#   ./deploy.sh ghcr.io/<owner>/afisha-api@sha256:...
 name: afisha
 
 x-app: &app
@@ -22,11 +21,13 @@ x-app: &app
   security_opt: ['no-new-privileges:true']
 
 services:
-  # runs once before the others and ends
+  # runs once and ends. Only deploy.sh starts it, while the old version still works:
+  # with a profile a plain `up` does not touch it
   migrate:
     <<: *app
     command: node node_modules/typeorm/cli.js migration:run -d dist/db/data-source.js
     restart: 'no'
+    profiles: [migrate]
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -46,7 +47,7 @@ services:
       start_period: 20s
       start_interval: 1s
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
   # the same image, another command
@@ -54,7 +55,7 @@ services:
     <<: *app
     command: node dist/worker
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
   # no `ports`: nobody outside can reach the database

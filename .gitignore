@@ -10,6 +10,9 @@ coverage/
 .env.local
 .env.*.local
 
+# what deploy.sh remembers on a server
+deploy/.release*
+
 # keys: never in git, not even for a minute
 *.pem
 *.key
