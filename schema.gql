@@ -13,6 +13,7 @@ type Event {
   description: String!
   id: ID!
   organizer: Person!
+  seats: Seats!
   startsAt: DateTime!
   status: EventStatus!
   title: String!
@@ -29,6 +30,11 @@ enum EventStatus {
   published
 }
 
+type Mutation {
+  cancelRegistration(eventId: ID!): Event
+  register(eventId: ID!): Registration
+}
+
 type Person {
   id: ID!
   name: String!
@@ -37,4 +43,16 @@ type Person {
 type Query {
   event(id: ID!): Event
   events(limit: Int! = 20, page: Int! = 1, q: String, status: EventStatus): EventPage!
+}
+
+type Registration {
+  createdAt: DateTime!
+  event: Event!
+  id: ID!
+}
+
+type Seats {
+  capacity: Int!
+  free: Int!
+  taken: Int!
 }

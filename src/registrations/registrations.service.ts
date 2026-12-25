@@ -18,6 +18,7 @@ import {
   RegistrationCancelled,
   RegistrationCreated,
 } from './registration.events.js';
+import { toSeats } from './to-seats.js';
 
 @Injectable()
 export class RegistrationsService {
@@ -98,11 +99,19 @@ export class RegistrationsService {
   async seats(eventId: number, viewer?: AuthUser) {
     const event = await this.events.findOne(eventId, viewer);
     const taken = await this.registrations.countBy({ event: { id: eventId } });
-    return {
-      capacity: event.capacity,
-      taken,
-      free: Math.max(event.capacity - taken, 0),
-    };
+    return toSeats(event.capacity, taken);
+  }
+
+  // for many events at once. An event without guests is not in the answer
+  async countTaken(eventIds: number[]): Promise<Map<number, number>> {
+    const rows = await this.registrations
+      .createQueryBuilder('registration')
+      .select('registration.eventId', 'eventId')
+      .addSelect('COUNT(*)::int', 'taken') // otherwise COUNT comes as a string
+      .where('registration.eventId IN (:...eventIds)', { eventIds })
+      .groupBy('registration.eventId')
+      .getRawMany<{ eventId: number; taken: number }>();
+    return new Map(rows.map(({ eventId, taken }) => [eventId, taken]));
   }
 
   // SELECT … FOR UPDATE: the next request for the same event waits here

@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
+import { RegistrationsService } from '../src/registrations/registrations.service.js';
 import { saveEvent } from './support/builders.js';
 import { createTestApp } from './support/create-app.js';
 import { graphql } from './support/graphql.js';
@@ -52,5 +53,54 @@ describe('GraphQL (e2e)', () => {
     });
     const token = await graphql(app, '{ events { total } }', 'Bearer broken');
     expect(token.errors?.[0].extensions.code).toBe('TOKEN_INVALID');
+  });
+
+  it('signs up, and only a logged-in person', async () => {
+    const query =
+      'mutation { register(eventId: 1) { id event { seats { taken free } } } }';
+    const guest = await graphql(app, query);
+    expect(guest.errors?.[0].extensions.code).toBe('TOKEN_MISSING');
+    const { data } = await graphql(app, query, ann.bearer);
+    expect(data.register.event.seats).toEqual({ taken: 1, free: 29 });
+    const again = await graphql(app, query, ann.bearer);
+    expect(again.data).toEqual({ register: null });
+    expect(again.errors?.[0].extensions.code).toBe('ALREADY_REGISTERED');
+  });
+
+  it('counts the seats after each change of one request', async () => {
+    const { data } = await graphql(
+      app,
+      `
+        mutation {
+          register(eventId: 1) {
+            event {
+              seats {
+                taken
+              }
+            }
+          }
+          cancelRegistration(eventId: 1) {
+            seats {
+              taken
+            }
+          }
+        }
+      `,
+      ann.bearer,
+    );
+    expect(data.register.event.seats.taken).toBe(1);
+    expect(data.cancelRegistration.seats.taken).toBe(0);
+  });
+
+  it('counts the seats of all events with one query', async () => {
+    const dataSource = app.get(DataSource);
+    for (let i = 0; i < 10; i++) await saveEvent(dataSource);
+    const countTaken = vi.spyOn(app.get(RegistrationsService), 'countTaken');
+    const { data } = await graphql(
+      app,
+      '{ events { items { seats { free } } } }',
+    );
+    expect(data.events.items).toHaveLength(11);
+    expect(countTaken).toHaveBeenCalledOnce();
   });
 });
