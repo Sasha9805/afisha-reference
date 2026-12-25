@@ -39,3 +39,25 @@ resource "aws_iam_role_policy" "not_the_secrets_of_others" {
     }]
   })
 }
+
+# to take our image, and no other
+resource "aws_iam_role_policy" "take_the_image" {
+  name = "take-the-image"
+  role = aws_iam_role.server.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "ecr:GetAuthorizationToken"
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ecr:BatchCheckLayerAvailability", "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage"]
+        Resource = aws_ecr_repository.this.arn
+      },
+    ]
+  })
+}

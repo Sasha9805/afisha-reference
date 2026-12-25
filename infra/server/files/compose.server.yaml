@@ -1,0 +1,6 @@
+# what is different on this server: no nginx before the API, so the port is open to the network.
+# Who may come to it, the security group decides
+services:
+  api:
+    ports: !override
+      - '${PUBLISH_PORT:?}:3000'

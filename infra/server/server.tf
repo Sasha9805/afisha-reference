@@ -38,12 +38,24 @@ resource "aws_instance" "this" {
   }
 }
 
-# Nobody may come in: there is no SSH here. Systems Manager works the other way round,
+# There is no SSH here, and no rule for it. Systems Manager works the other way round,
 # a program on the server goes out to AWS and waits for commands
 resource "aws_security_group" "server" {
   name        = "afisha-server"
   description = "One server with everything on it"
   vpc_id      = local.base.vpc_id
+}
+
+# there is no certificate here, so passwords go as open text: only from one address, only to try
+resource "aws_vpc_security_group_ingress_rule" "me" {
+  count = var.my_ip == null ? 0 : 1
+
+  security_group_id = aws_security_group.server.id
+  description       = "my computer"
+  ip_protocol       = "tcp"
+  from_port         = 80
+  to_port           = 80
+  cidr_ipv4         = "${var.my_ip}/32"
 }
 
 resource "aws_vpc_security_group_egress_rule" "https" {
