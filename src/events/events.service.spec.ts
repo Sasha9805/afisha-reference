@@ -1,3 +1,8 @@
+import {
+  ConflictException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Clock } from '../common/clock.js';
 import { EVENTS_LIMITS } from './events.constants.js';
@@ -19,15 +24,36 @@ describe('EventsService', () => {
     service = module.get<EventsService>(EventsService);
   });
 
-  it('takes the time from the clock and cuts the capacity to the limit', () => {
-    const event = service.create({
-      title: 'RN meetup',
-      description: 'Talks and pizza',
-      startsAt: new Date('2027-02-01T18:00:00Z'),
-      capacity: 5000,
-    });
+  const dto = {
+    title: 'RN meetup',
+    description: 'Talks and pizza',
+    startsAt: new Date('2027-02-01T18:00:00Z'),
+    capacity: 30,
+  };
 
-    expect(event.createdAt).toBe(now);
-    expect(event.capacity).toBe(100);
+  it('takes the time of creation from the clock', () => {
+    expect(service.create(dto).createdAt).toBe(now);
+  });
+
+  it('rejects a capacity over the limit', () => {
+    expect(() => service.create({ ...dto, capacity: 101 })).toThrow(
+      UnprocessableEntityException,
+    );
+  });
+
+  it('rejects an event in the past', () => {
+    expect(() =>
+      service.create({ ...dto, startsAt: new Date('2026-12-31T18:00:00Z') }),
+    ).toThrow('The event must be in the future');
+  });
+
+  it('publishes a draft only once', () => {
+    const { id } = service.create(dto);
+    service.publish(id);
+    expect(() => service.publish(id)).toThrow(ConflictException);
+  });
+
+  it('throws for a missing event', () => {
+    expect(() => service.findOne(99)).toThrow(NotFoundException);
   });
 });

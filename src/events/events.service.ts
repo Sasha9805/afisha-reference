@@ -1,4 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Clock } from '../common/clock.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
@@ -19,12 +25,14 @@ export class EventsService {
   ) {}
 
   create(dto: CreateEventDto): Event {
+    this.checkCapacity(dto.capacity);
+    this.checkStartsAt(dto.startsAt);
     const event: Event = {
       id: this.nextId++,
       title: dto.title,
       description: dto.description,
       startsAt: dto.startsAt,
-      capacity: Math.min(dto.capacity, this.limits.maxCapacity),
+      capacity: dto.capacity,
       status: 'draft',
       createdAt: this.clock.now(),
     };
@@ -51,33 +59,63 @@ export class EventsService {
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
-  findOne(id: number): Event | undefined {
-    return this.events.find((event) => event.id === id);
-  }
-
-  update(id: number, dto: UpdateEventDto): Event | undefined {
-    const event = this.findOne(id);
-    if (!event) return undefined;
-
-    Object.assign(event, dto);
-    event.capacity = Math.min(event.capacity, this.limits.maxCapacity);
+  findOne(id: number): Event {
+    const event = this.events.find((event) => event.id === id);
+    if (!event) {
+      throw new NotFoundException(`Event ${id} not found`, {
+        errorCode: 'EVENT_NOT_FOUND',
+      });
+    }
     return event;
   }
 
-  reschedule(id: number, startsAt: Date): Event | undefined {
+  update(id: number, dto: UpdateEventDto): Event {
     const event = this.findOne(id);
-    if (event) event.startsAt = startsAt;
+    if (dto.capacity !== undefined) this.checkCapacity(dto.capacity);
+    return Object.assign(event, dto);
+  }
+
+  reschedule(id: number, startsAt: Date): Event {
+    const event = this.findOne(id);
+    this.checkStartsAt(startsAt);
+    event.startsAt = startsAt;
     return event;
   }
 
-  publish(id: number): Event | undefined {
+  publish(id: number): Event {
     const event = this.findOne(id);
-    if (event) event.status = 'published';
+    if (event.status !== 'draft') {
+      throw new ConflictException(`Event ${id} is already ${event.status}`, {
+        errorCode: 'EVENT_NOT_DRAFT',
+      });
+    }
+    event.status = 'published';
     return event;
   }
 
   remove(id: number): void {
-    const index = this.events.findIndex((event) => event.id === id);
-    if (index !== -1) this.events.splice(index, 1);
+    const event = this.findOne(id);
+    this.events.splice(this.events.indexOf(event), 1);
+  }
+
+  private checkCapacity(capacity: number): void {
+    const { maxCapacity } = this.limits;
+    if (capacity > maxCapacity) {
+      throw new UnprocessableEntityException(
+        `Capacity must not be greater than ${maxCapacity}`,
+        { errorCode: 'CAPACITY_OVER_LIMIT' },
+      );
+    }
+  }
+
+  private checkStartsAt(startsAt: Date): void {
+    if (startsAt <= this.clock.now()) {
+      throw new UnprocessableEntityException(
+        'The event must be in the future',
+        {
+          errorCode: 'EVENT_IN_THE_PAST',
+        },
+      );
+    }
   }
 }

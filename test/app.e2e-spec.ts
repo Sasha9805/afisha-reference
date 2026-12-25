@@ -37,7 +37,20 @@ describe('App (e2e)', () => {
       .expect(400);
 
     expect(response.body).toMatchObject({
-      message: ['property isAdmin should not exist'],
+      errorCode: 'VALIDATION_FAILED',
+      details: { isAdmin: ['property isAdmin should not exist'] },
+    });
+  });
+
+  it('/events/:id (GET) answers 404 with an error code', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/events/99')
+      .expect(404);
+
+    expect(response.body).toMatchObject({
+      statusCode: 404,
+      errorCode: 'EVENT_NOT_FOUND',
+      path: '/events/99',
     });
   });
 
