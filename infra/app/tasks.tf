@@ -7,6 +7,10 @@ locals {
     DB_HOST = aws_db_instance.main.address
     DB_USER = aws_db_instance.main.username
     DB_NAME = aws_db_instance.main.db_name
+    # the certificate of RDS is signed by AWS itself, Node does not know such a signature.
+    # The Dockerfile puts the list of AWS into the image
+    DB_SSL    = "true"
+    DB_SSL_CA = "/app/certs/rds.pem"
 
     # the worker is another container
     WORKER_ENABLED = "false"

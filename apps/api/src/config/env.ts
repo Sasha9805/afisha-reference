@@ -94,6 +94,14 @@ export class Env {
   @IsIn(['true', 'false'])
   DB_LOG_SQL: 'true' | 'false' = 'false';
 
+  // talk to the database through TLS and check who answers. RDS accepts nothing else
+  @IsIn(['true', 'false'])
+  DB_SSL: 'true' | 'false' = 'false';
+
+  // a file with the certificates of those whom we trust (PEM); empty: the list inside Node
+  @IsString()
+  DB_SSL_CA: string = '';
+
   // signs the access tokens; HS256 wants at least 32 bytes
   @IsString()
   @MinLength(32)

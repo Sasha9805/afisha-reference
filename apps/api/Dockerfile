@@ -24,6 +24,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
+# who signs the certificates of RDS in Frankfurt. Needed only with DB_SSL=true.
+# --chmod: a file that comes by an address is readable for root only
+ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/eu-central-1/eu-central-1-bundle.pem ./certs/rds.pem
 # the only folder where the application may write
 RUN mkdir -p var/uploads && chown -R node:node var
 # Docker gives a new volume the owner of this folder by itself; Fargate does it only for a path

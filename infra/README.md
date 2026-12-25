@@ -41,7 +41,8 @@ Keep `infra/bootstrap/terraform.tfstate`: it is only on this computer.
 ```bash
 make base     # apply what stays
 make up       # apply what costs by the hour
-make down     # destroy it
+make migrate  # the tables: after the first `make up` and before every new version with a migration
+make down     # destroy it, with all the data
 make left     # what is still in the account
 make check    # format, types, linter, tests: no account, no money
 ```

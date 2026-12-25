@@ -1,5 +1,5 @@
 # the cloud of afisha. Every target that changes something shows a plan and waits for `yes`
-.PHONY: base up down left check
+.PHONY: base up migrate down left check
 
 TF_BASE := terraform -chdir=infra/base
 TF_APP  := terraform -chdir=infra/app
@@ -13,6 +13,10 @@ base:
 up:
 	$(TF_APP) init -input=false -backend-config=../backend.hcl
 	$(TF_APP) apply
+
+# the database is not seen from here: the migrations go from a container that stands next to it
+migrate:
+	infra/scripts/run-task.sh node node_modules/typeorm/cli.js migration:run -d dist/db/data-source.js
 
 down:
 	$(TF_APP) init -input=false -backend-config=../backend.hcl

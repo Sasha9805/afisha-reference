@@ -70,3 +70,15 @@ run "the_password_is_not_in_the_state" {
     error_message = "Use `password_wo`: `password` stays in the state in clear."
   }
 }
+
+run "the_api_checks_whom_it_talks_to" {
+  command = apply
+
+  assert {
+    condition = alltrue([
+      for wanted in [{ name = "DB_SSL", value = "true" }, { name = "DB_SSL_CA", value = "/app/certs/rds.pem" }] :
+      contains(jsondecode(aws_ecs_task_definition.api.container_definitions)[0].environment, wanted)
+    ])
+    error_message = "RDS refuses a connection without TLS: no pg_hba.conf entry ... no encryption."
+  }
+}
