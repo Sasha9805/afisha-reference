@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import type { MicroserviceOptions } from '@nestjs/microservices';
 import { AppLogger } from '../common/app-logger.js';
+import { limitShutdown } from '../common/limit-shutdown.js';
 import { validateEnv } from '../config/env.js';
 import { NotifierEnv } from './notifier.env.js';
 import { NotifierModule } from './notifier.module.js';
@@ -16,4 +17,5 @@ const app = await NestFactory.createMicroservice<MicroserviceOptions>(
   },
 );
 app.enableShutdownHooks();
+limitShutdown(8000);
 await app.listen();

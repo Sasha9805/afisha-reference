@@ -32,6 +32,8 @@ import { RegistrationsResolver } from './registrations.resolver.js';
         context: (http: Pick<GraphQLContext, 'req' | 'res'>) =>
           createContext(http, registrations),
         validationRules: [maxRootFields(10)],
+        // by default Apollo closes the port at once, before the other hooks
+        stopOnApplicationShutdown: true,
         includeStacktraceInErrorResponses: false,
       }),
     }),

@@ -28,6 +28,13 @@ export class Env {
   @Max(65535)
   PORT: number = 3000;
 
+  // after SIGTERM: how long to answer «not ready» before the port is closed
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(5000)
+  SHUTDOWN_DELAY_MS: number = 0;
+
   // web pages that may call the API, with commas; a mobile app is not a page
   @IsString()
   CORS_ORIGINS: string = '';

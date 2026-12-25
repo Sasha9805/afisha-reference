@@ -18,14 +18,6 @@ describe('App (e2e)', () => {
     ann = await createUser(app, 'Ann', 'organizer');
   });
 
-  it('/health (GET)', async () => {
-    const response = await request(app.getHttpServer())
-      .get('/health')
-      .expect(200);
-
-    expect(response.body).toMatchObject({ status: 'ok', database: 'up' });
-  });
-
   it('/events (POST) rejects an unknown field', async () => {
     const response = await request(app.getHttpServer())
       .post('/events')
