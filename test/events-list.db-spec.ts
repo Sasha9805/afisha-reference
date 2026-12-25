@@ -52,6 +52,7 @@ describe('List of events (database)', () => {
     // the e2e tests clean before themselves, not after
     await dataSource.query('DELETE FROM registrations');
     await dataSource.query('DELETE FROM events');
+    await dataSource.query('DELETE FROM users'); // user-1@… of another file
     ann = await saveUser(dataSource, { name: 'Ann', role: 'organizer' });
   });
   afterEach(() => rollback());

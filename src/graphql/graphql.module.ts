@@ -8,6 +8,7 @@ import { RegistrationsModule } from '../registrations/registrations.module.js';
 import { RegistrationsService } from '../registrations/registrations.service.js';
 import { EventsResolver } from './events.resolver.js';
 import { createContext, type GraphQLContext } from './graphql-context.js';
+import { maxRootFields } from './max-root-fields.js';
 import { RegistrationsResolver } from './registrations.resolver.js';
 
 @Module({
@@ -30,6 +31,7 @@ import { RegistrationsResolver } from './registrations.resolver.js';
         introspection: http?.docs, // «tell me your schema»
         context: (http: Pick<GraphQLContext, 'req' | 'res'>) =>
           createContext(http, registrations),
+        validationRules: [maxRootFields(10)],
         includeStacktraceInErrorResponses: false,
       }),
     }),
