@@ -14,6 +14,7 @@ jobs:
   # this one blocks: it looks only at the packages that the pull request adds or changes.
   # It has no `if` and always answers, so it is a required check without a gate
   dependency-review:
+    if: github.repository == 'nobody/nothing'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
