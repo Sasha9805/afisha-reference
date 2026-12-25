@@ -7,5 +7,10 @@ export async function cleanDatabase(app: INestApplication): Promise<void> {
   if (!database.endsWith('_test')) {
     throw new Error(`Refusing to clean "${database}": not a test database`);
   }
-  await dataSource.query('TRUNCATE TABLE "events" RESTART IDENTITY CASCADE');
+  const tables = dataSource.entityMetadatas.map(
+    ({ tablePath }) => `"${tablePath}"`,
+  );
+  await dataSource.query(
+    `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`,
+  );
 }

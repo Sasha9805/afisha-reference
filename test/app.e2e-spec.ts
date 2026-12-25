@@ -16,6 +16,10 @@ describe('App (e2e)', () => {
     app = moduleFixture.createNestApplication();
     await app.init();
     await cleanDatabase(app);
+    await request(app.getHttpServer())
+      .post('/users')
+      .send({ email: 'ann@example.com', name: 'Ann' })
+      .expect(201);
   });
 
   it('/health (GET)', async () => {
@@ -29,6 +33,7 @@ describe('App (e2e)', () => {
   it('/events (POST) rejects an unknown field', async () => {
     const response = await request(app.getHttpServer())
       .post('/events')
+      .set('X-User-Id', '1')
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
@@ -63,6 +68,7 @@ describe('App (e2e)', () => {
     const server = app.getHttpServer();
     const created = await request(server)
       .post('/events')
+      .set('X-User-Id', '1')
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
@@ -80,6 +86,7 @@ describe('App (e2e)', () => {
   it('takes the limit from .env.test', async () => {
     const response = await request(app.getHttpServer())
       .post('/events')
+      .set('X-User-Id', '1')
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
@@ -91,6 +98,24 @@ describe('App (e2e)', () => {
     expect(response.body).toMatchObject({
       message: 'Capacity must not be greater than 100',
     });
+  });
+
+  it('/events shows the organizer without the e-mail', async () => {
+    const server = app.getHttpServer();
+    const created = await request(server)
+      .post('/events')
+      .set('X-User-Id', '1')
+      .send({
+        title: 'RN meetup',
+        description: 'Talks and pizza',
+        startsAt: '2099-02-01T18:00:00Z',
+        capacity: 30,
+      })
+      .expect(201);
+    expect(created.body).toMatchObject({ organizer: { id: 1, name: 'Ann' } });
+
+    const one = await request(server).get('/events/1').expect(200);
+    expect(one.body.organizer).toEqual({ id: 1, name: 'Ann' });
   });
 
   afterEach(async () => {

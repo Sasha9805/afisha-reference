@@ -6,6 +6,8 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Clock } from '../common/clock.js';
+import { User } from '../users/entities/user.entity.js';
+import { UsersService } from '../users/users.service.js';
 import { Event } from './entities/event.entity.js';
 import { eventsConfig } from './events.config.js';
 import { EventsService } from './events.service.js';
@@ -24,13 +26,18 @@ class FakeEventsRepository {
     return event;
   }
 
-  async findOneBy({ id }: { id: number }): Promise<Event | null> {
+  async findOne({
+    where: { id },
+  }: {
+    where: { id: number };
+  }): Promise<Event | null> {
     return this.rows.get(id) ?? null;
   }
 }
 
 describe('EventsService', () => {
   let service: EventsService;
+  const organizer = Object.assign(new User(), { id: 7, name: 'Ann' });
   const now = new Date('2027-01-01T10:00:00Z');
 
   beforeEach(async () => {
@@ -38,6 +45,7 @@ describe('EventsService', () => {
       providers: [
         EventsService,
         { provide: getRepositoryToken(Event), useClass: FakeEventsRepository },
+        { provide: UsersService, useValue: { findOne: async () => organizer } },
         { provide: Clock, useValue: { now: () => now } },
         { provide: eventsConfig.KEY, useValue: { maxCapacity: 100 } },
       ],
@@ -54,23 +62,27 @@ describe('EventsService', () => {
   };
 
   it('takes the time of creation from the clock', async () => {
-    expect((await service.create(dto)).createdAt).toBe(now);
+    expect((await service.create(dto, 7)).createdAt).toBe(now);
+  });
+
+  it('remembers the organizer', async () => {
+    expect((await service.create(dto, 7)).organizer).toBe(organizer);
   });
 
   it('rejects a capacity over the limit', async () => {
-    await expect(service.create({ ...dto, capacity: 101 })).rejects.toThrow(
+    await expect(service.create({ ...dto, capacity: 101 }, 7)).rejects.toThrow(
       UnprocessableEntityException,
     );
   });
 
   it('rejects an event in the past', async () => {
     await expect(
-      service.create({ ...dto, startsAt: new Date('2026-12-31T18:00:00Z') }),
+      service.create({ ...dto, startsAt: new Date('2026-12-31T18:00:00Z') }, 7),
     ).rejects.toThrow('The event must be in the future');
   });
 
   it('publishes a draft only once', async () => {
-    const { id } = await service.create(dto);
+    const { id } = await service.create(dto, 7);
     await service.publish(id);
     await expect(service.publish(id)).rejects.toThrow(ConflictException);
   });

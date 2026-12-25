@@ -1,5 +1,12 @@
 import { Exclude } from 'class-transformer';
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  type Relation,
+} from 'typeorm';
+import { User } from '../../users/entities/user.entity.js';
 
 export const EVENT_STATUSES = ['draft', 'published', 'cancelled'] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
@@ -30,4 +37,11 @@ export class Event {
   @Exclude()
   @Column({ type: 'text', nullable: true })
   internalNote: string | null;
+
+  // the table gets a column "organizerId"
+  @ManyToOne(() => User, (user) => user.events, {
+    nullable: false,
+    onDelete: 'RESTRICT',
+  })
+  organizer: Relation<User>;
 }

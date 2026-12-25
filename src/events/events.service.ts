@@ -13,6 +13,7 @@ import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
+import { UsersService } from '../users/users.service.js';
 import { eventsConfig } from './events.config.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -22,17 +23,19 @@ export class EventsService {
   constructor(
     @InjectRepository(Event)
     private readonly events: Repository<Event>,
+    private readonly users: UsersService,
     private readonly clock: Clock,
     @Inject(eventsConfig.KEY)
     private readonly config: ConfigType<typeof eventsConfig>,
   ) {}
 
-  async create(dto: CreateEventDto): Promise<Event> {
+  async create(dto: CreateEventDto, organizerId: number): Promise<Event> {
     this.checkCapacity(dto.capacity);
     this.checkStartsAt(dto.startsAt);
     const event = this.events.create(dto);
     event.status = 'draft';
     event.createdAt = this.clock.now();
+    event.organizer = await this.users.findOne(organizerId);
     return this.events.save(event);
   }
 
@@ -40,6 +43,7 @@ export class EventsService {
     const { status, limit } = query;
     return this.events.find({
       where: status ? { status } : {},
+      relations: { organizer: true },
       order: { id: 'ASC' },
       take: limit,
     });
@@ -53,12 +57,16 @@ export class EventsService {
         status: 'published',
         startsAt: And(MoreThan(now), LessThanOrEqual(until)),
       },
+      relations: { organizer: true },
       order: { startsAt: 'ASC' },
     });
   }
 
   async findOne(id: number): Promise<Event> {
-    const event = await this.events.findOneBy({ id });
+    const event = await this.events.findOne({
+      where: { id },
+      relations: { organizer: true },
+    });
     if (!event) throw this.notFound(id);
     return event;
   }

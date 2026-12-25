@@ -18,6 +18,7 @@ import { validateEnv } from './config/env.js';
 import { httpConfig } from './config/http.config.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { EventsModule } from './events/events.module.js';
     }),
     HealthModule,
     EventsModule,
+    UsersModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
