@@ -1,4 +1,5 @@
-export type EventStatus = 'draft' | 'published' | 'cancelled';
+export const EVENT_STATUSES = ['draft', 'published', 'cancelled'] as const;
+export type EventStatus = (typeof EVENT_STATUSES)[number];
 
 export class Event {
   id: number;

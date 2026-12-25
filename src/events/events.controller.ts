@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CreateEventDto } from './dto/create-event.dto.js';
+import { ListEventsQuery } from './dto/list-events.query.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { EventsService } from './events.service.js';
 
@@ -32,11 +33,8 @@ export class EventsController {
   }
 
   @Get()
-  findAll(@Query('status') status?: string, @Query('limit') limit?: string) {
-    return this.eventsService.findAll({
-      status,
-      limit: limit === undefined ? undefined : Number(limit),
-    });
+  findAll(@Query() query: ListEventsQuery) {
+    return this.eventsService.findAll(query);
   }
 
   @Get('upcoming')

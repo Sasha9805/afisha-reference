@@ -24,6 +24,23 @@ describe('App (e2e)', () => {
     expect(response.body).toMatchObject({ status: 'ok' });
   });
 
+  it('/events (POST) rejects an unknown field', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/events')
+      .send({
+        title: 'RN meetup',
+        description: 'Talks and pizza',
+        startsAt: '2027-02-01T18:00:00Z',
+        capacity: 30,
+        isAdmin: true,
+      })
+      .expect(400);
+
+    expect(response.body).toMatchObject({
+      message: ['property isAdmin should not exist'],
+    });
+  });
+
   afterEach(async () => {
     await app.close();
   });

@@ -1,14 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Clock } from '../common/clock.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
+import { ListEventsQuery } from './dto/list-events.query.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
 import { EVENTS_LIMITS, type EventsLimits } from './events.constants.js';
-
-export interface EventsFilter {
-  status?: string;
-  limit?: number;
-}
 
 @Injectable()
 export class EventsService {
@@ -25,7 +21,7 @@ export class EventsService {
       id: this.nextId++,
       title: dto.title,
       description: dto.description,
-      startsAt: new Date(dto.startsAt),
+      startsAt: dto.startsAt,
       capacity: Math.min(dto.capacity, this.limits.maxCapacity),
       status: 'draft',
       createdAt: this.clock.now(),
@@ -34,8 +30,8 @@ export class EventsService {
     return event;
   }
 
-  findAll(filter: EventsFilter = {}): Event[] {
-    const { status, limit } = filter;
+  findAll(query: ListEventsQuery): Event[] {
+    const { status, limit } = query;
     const found = status
       ? this.events.filter((event) => event.status === status)
       : this.events;
@@ -57,9 +53,7 @@ export class EventsService {
     const event = this.findOne(id);
     if (!event) return undefined;
 
-    const { startsAt, ...rest } = dto;
-    Object.assign(event, rest);
-    if (startsAt) event.startsAt = new Date(startsAt);
+    Object.assign(event, dto);
     event.capacity = Math.min(event.capacity, this.limits.maxCapacity);
     return event;
   }

@@ -23,7 +23,7 @@ describe('EventsService', () => {
     const event = service.create({
       title: 'RN meetup',
       description: 'Talks and pizza',
-      startsAt: '2027-02-01T18:00:00Z',
+      startsAt: new Date('2027-02-01T18:00:00Z'),
       capacity: 5000,
     });
 
