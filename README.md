@@ -5,7 +5,7 @@ One repository, several applications around one API: events and sign-ups.
 | Folder | What is there |
 |---|---|
 | `apps/api` | the API: NestJS, PostgreSQL, Redis. It came with its history from its own repository |
-| `apps/web` | the web page (later) |
+| `apps/web` | the web page: Vite, React; a folder of files without a server |
 | `apps/mobile` | the mobile application (later) |
 | `.github` | what GitHub does by itself after a push |
 
