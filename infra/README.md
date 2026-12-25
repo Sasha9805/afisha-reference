@@ -41,7 +41,7 @@ Keep `infra/bootstrap/terraform.tfstate`: it is only on this computer.
 ```bash
 make base     # apply what stays
 make up       # apply what costs by the hour
-make migrate  # the tables: after the first `make up` and before every new version with a migration
+make migrate  # the tables: after the first `make up` and after a restore; `make deploy` does it by itself
 make down     # destroy it, with all the data
 make left     # what is still in the account
 make check    # format, types, linter, tests: no account, no money
@@ -65,6 +65,14 @@ infra/scripts/run-task.sh node --version     # start, wait, print the log, answe
 aws logs tail /afisha/prod --since 1h --follow --region eu-central-1
 ```
 
+## A new version
+
+```bash
+make deploy DIGEST=sha256:...    # the migrations, then the API and the worker; an old digest is the way back
+```
+
+Terraform makes the services, but does not move them to another image: after the first `make up` only `make deploy` does. The same is true for a variable of the container: `make up` writes a new revision of the text, `make deploy` with the same digest brings it to the service.
+
 ## The first admin
 
 A person signs up as usual, then a task inside the network changes the role:
@@ -77,14 +85,14 @@ infra/scripts/run-task.sh node -e 'import("/app/dist/db/data-source.js").then(as
 })'
 ```
 
-A real shell in a running container, for one evening: `make up ARGS='-var shell=true'`, then
+A real shell in a running container, for one evening: `make up ARGS='-var shell=true'`, `make deploy DIGEST=<the one that runs>` (only a new task has the door), then
 
 ```bash
 TASK=$(aws ecs list-tasks --region eu-central-1 --cluster afisha --service-name api --query 'taskArns[0]' --output text)
 aws ecs execute-command --region eu-central-1 --cluster afisha --task "$TASK" --container app --interactive --command sh
 ```
 
-It needs the Session Manager plugin of the AWS CLI. The next `make up` without the variable closes the door.
+It needs the Session Manager plugin of the AWS CLI. The next `make up` without the variable and one more `make deploy` close the door.
 
 ## The data after `make down`
 
@@ -101,7 +109,7 @@ A new version of the application: `make migrate` after the restore, the copy has
 
 ## Secrets
 
-`make base` makes them up and puts them into Parameter Store: `/afisha/prod/DB_PASSWORD`, `/afisha/prod/JWT_SECRET`. Nobody has to know them. A new value: `version` + 1 in `base/secrets.tf`, `make base`, then new tasks: a running container keeps the old value.
+`make base` makes them up and puts them into Parameter Store: `/afisha/prod/DB_PASSWORD`, `/afisha/prod/JWT_SECRET`. Nobody has to know them. A new value: `version` + 1 in `base/secrets.tf`, `make base`, then `make deploy` with the same digest: a running container keeps the old value.
 
 ```bash
 # are all settings in their places? The check of the application itself, no database is needed

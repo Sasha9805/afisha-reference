@@ -107,3 +107,29 @@ run "a_shell_needs_three_things_at_once" {
     error_message = "The switch, the writable files and the right of the task role: without one of them the shell does not open."
   }
 }
+
+run "a_bad_version_goes_back_by_itself" {
+  command = apply
+
+  assert {
+    condition = alltrue([
+      for s in [module.api.service, module.worker.service] : s.deployment_circuit_breaker[0].enable && s.deployment_circuit_breaker[0].rollback
+    ])
+    error_message = "ECS would start dead tasks for ever."
+  }
+}
+
+# goes on with the state of the run before: the services live, and Terraform wants to write a new text
+run "make_up_does_not_undo_a_deploy" {
+  command = plan
+
+  plan_options {
+    replace = [module.api.aws_ecs_task_definition.this, module.worker.aws_ecs_task_definition.this]
+  }
+
+  # the number of the new text is not known yet. So: known here means «the service keeps the old one»
+  assert {
+    condition     = length(module.api.service.task_definition) > 0 && length(module.worker.service.task_definition) > 0
+    error_message = "Terraform is going to move the service to another revision."
+  }
+}

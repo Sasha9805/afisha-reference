@@ -96,7 +96,20 @@ resource "aws_ecs_service" "this" {
   deployment_minimum_healthy_percent = var.never_two ? 0 : 100
   deployment_maximum_percent         = var.never_two ? 100 : 200
 
+  # New tasks die or do not become healthy, three in a row: the deploy is stopped and the old text
+  # comes back by itself. Without it ECS starts dead tasks for ever, and each one is paid
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
   enable_execute_command = var.shell
 
   propagate_tags = "SERVICE" # the tag Project on every task: `make left` sees it
+
+  # which revision runs is the business of infra/scripts/deploy.sh. Otherwise every `make up`
+  # would bring back the image that Terraform remembers
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 }

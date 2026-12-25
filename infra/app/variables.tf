@@ -37,7 +37,7 @@ variable "cors_origins" {
 }
 
 variable "shell" {
-  description = "true: `aws ecs execute-command` works for the API. For an evening, not for ever"
+  description = "true: `aws ecs execute-command` works for the tasks of the API started after it (`make deploy`). For an evening"
   type        = bool
   default     = false
 }

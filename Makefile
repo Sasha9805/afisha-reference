@@ -1,5 +1,5 @@
 # the cloud of afisha. Every target that changes something shows a plan and waits for `yes`
-.PHONY: base up migrate snapshot snapshots down left check
+.PHONY: base up migrate snapshot snapshots deploy down left check
 
 TF_BASE := terraform -chdir=infra/base
 TF_APP  := terraform -chdir=infra/app
@@ -17,6 +17,10 @@ up:
 # the database is not seen from here: the migrations go from a container that stands next to it
 migrate:
 	infra/scripts/run-task.sh node node_modules/typeorm/cli.js migration:run -d dist/db/data-source.js
+
+# make deploy DIGEST=sha256:...  An old digest brings the old version back, but not the old tables
+deploy:
+	infra/scripts/deploy.sh $(DIGEST)
 
 # `make down` deletes the database with its data and its daily copies. A copy made by hand stays,
 # and is paid ($0.1 or so for a GB every month) until it is deleted by hand
