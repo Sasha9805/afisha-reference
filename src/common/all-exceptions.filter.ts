@@ -8,6 +8,7 @@ import {
 import type { ExceptionFilter } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import type { ErrorBody } from './error-body.js';
+import { getRequestId } from './request-context.js';
 
 type ErrorInfo = Pick<
   ErrorBody,
@@ -31,6 +32,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       ...info,
       path: httpAdapter.getRequestUrl(http.getRequest()),
       timestamp: new Date().toISOString(),
+      requestId: getRequestId(),
     };
     httpAdapter.reply(http.getResponse(), body, info.statusCode);
   }

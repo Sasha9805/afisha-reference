@@ -18,9 +18,11 @@ export class LoggingInterceptor implements NestInterceptor {
 
     return next.handle().pipe(
       tap({
-        next: () => this.logger.log(`${name} done in ${duration()}`),
+        next: () => this.logger.debug(`${name} done in ${duration()}`),
         error: (error: Error) =>
-          this.logger.warn(`${name} failed in ${duration()}: ${error.message}`),
+          this.logger.debug(
+            `${name} failed in ${duration()}: ${error.message}`,
+          ),
       }),
     );
   }

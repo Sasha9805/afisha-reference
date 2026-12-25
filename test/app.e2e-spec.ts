@@ -45,13 +45,16 @@ describe('App (e2e)', () => {
   it('/events/:id (GET) answers 404 with an error code', async () => {
     const response = await request(app.getHttpServer())
       .get('/events/99')
+      .set('X-Request-Id', 'test-1')
       .expect(404);
 
     expect(response.body).toMatchObject({
       statusCode: 404,
       errorCode: 'EVENT_NOT_FOUND',
       path: '/events/99',
+      requestId: 'test-1',
     });
+    expect(response.headers['x-request-id']).toBe('test-1');
   });
 
   it('/events does not show the internal note', async () => {

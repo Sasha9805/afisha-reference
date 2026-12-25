@@ -1,11 +1,14 @@
 import {
   ClassSerializerInterceptor,
+  MiddlewareConsumer,
   Module,
+  NestModule,
   ValidationPipe,
 } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { LoggingInterceptor } from './common/logging.interceptor.js';
+import { RequestIdMiddleware } from './common/request-id.middleware.js';
 import { TimeoutInterceptor } from './common/timeout.interceptor.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
@@ -28,4 +31,8 @@ import { EventsModule } from './events/events.module.js';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestIdMiddleware).forRoutes('{*splat}');
+  }
+}

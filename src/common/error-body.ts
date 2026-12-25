@@ -5,4 +5,5 @@ export interface ErrorBody {
   details?: Record<string, string[]>;
   path: string;
   timestamp: string;
+  requestId?: string;
 }
