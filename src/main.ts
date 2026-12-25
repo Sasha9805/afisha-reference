@@ -10,6 +10,8 @@ async function bootstrap() {
   const logger = new AppLogger({ json: process.env.LOG_FORMAT === 'json' });
   const app = await NestFactory.create(AppModule, { logger });
   setupApp(app);
+  // SIGTERM (`docker stop`, a deploy) and Ctrl+C: finish the work, then stop
+  app.enableShutdownHooks();
 
   const http = app.get<ConfigType<typeof httpConfig>>(httpConfig.KEY);
   await app.listen(http.port, http.host);
