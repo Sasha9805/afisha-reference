@@ -43,7 +43,11 @@ jobs:
           FORMAT: ${{ inputs.format }}
         run: npx prettier --check $FORMAT
       - name: Lint
-        run: npm run lint
+        shell: bash # this line adds `pipefail`: without it the result of `sed` is the result
+        env:
+          APP: ${{ inputs.app }}
+        # oxlint prints the path from the folder of the application, GitHub wants it from the root
+        run: npm run lint | sed -E "s#^::(error|warning|notice) file=#&$APP/#"
 
   typecheck:
     runs-on: ubuntu-latest
