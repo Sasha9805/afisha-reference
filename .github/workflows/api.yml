@@ -7,6 +7,8 @@ on:
       - 'apps/api/**'
       - '.nvmrc'
       - '.github/workflows/api.yml'
+      - '.github/workflows/reusable-node.yml'
+      - '.github/actions/**'
       - '.github/scripts/**'
   pull_request: # without `paths`: `gate` must report in every pull request
 
@@ -20,71 +22,12 @@ defaults:
     working-directory: apps/api
 
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - name: Format
-        run: npx prettier --check src test
-      - name: Lint
-        run: npm run lint
-
-  typecheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - name: Memory of the type check
-        uses: actions/cache@v6
-        with:
-          path: apps/api/dist/tsconfig.tsbuildinfo
-          # a cache never changes: a new commit saves a new one ...
-          key: tsc-${{ runner.os }}-${{ hashFiles('apps/api/package-lock.json', 'apps/api/tsconfig.json') }}-${{ github.sha }}
-          # ... and starts from the newest one with the same packages
-          restore-keys: |
-            tsc-${{ runner.os }}-${{ hashFiles('apps/api/package-lock.json', 'apps/api/tsconfig.json') }}-
-      - name: Types
-        run: npm run typecheck
-
-  unit:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false # Node 24 is red: we still want to know about Node 26
-      matrix:
-        node: [24, 26]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - name: Unit tests
-        run: npm test -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=report.json
-      - uses: actions/upload-artifact@v7
-        if: always() # the report of a red run is the interesting one
-        with:
-          name: report-unit-node-${{ matrix.node }}
-          path: apps/api/report.json
-          retention-days: 7
+  static:
+    uses: ./.github/workflows/reusable-node.yml
+    with:
+      app: apps/api
+      format: src test
+      node-versions: '[24, 26]'
 
   contract:
     runs-on: ubuntu-latest
@@ -96,12 +39,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-app
         with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
+          app: apps/api
       - name: openapi.json is the same as the code
         run: npm run openapi:check
       - name: Count the paths
@@ -109,7 +49,7 @@ jobs:
         run: echo "paths=$(node -p "Object.keys(require('./openapi.json').paths).length")" >> "$GITHUB_OUTPUT"
 
   e2e:
-    needs: [lint, typecheck] # the long job starts only when the quick ones are green
+    needs: static # the long job starts only when the quick ones are green
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -141,12 +81,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-app
         with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
+          app: apps/api
       - name: Tests with PostgreSQL and Redis
         run: npm run test:e2e -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=report.json
       - uses: actions/upload-artifact@v7
@@ -159,7 +96,7 @@ jobs:
   # one table from several machines: files come as artifacts, a value as an output
   report:
     if: always()
-    needs: [unit, contract, e2e]
+    needs: [static, contract, e2e]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -180,7 +117,7 @@ jobs:
   # the only required check of the branch rule. It always runs and always answers
   gate:
     if: always()
-    needs: [lint, typecheck, unit, contract, e2e]
+    needs: [static, contract, e2e]
     runs-on: ubuntu-latest
     defaults:
       run:

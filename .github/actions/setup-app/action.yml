@@ -1,0 +1,21 @@
+name: Set up one application
+description: Node, the cache of npm and `npm ci` for one folder. Run actions/checkout before it
+inputs:
+  app:
+    description: The folder of the application, for example apps/api
+    required: true
+  node-version:
+    description: Empty means the version from .nvmrc
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version == '' && '.nvmrc' || '' }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.app }}/package-lock.json
+    - run: npm ci
+      shell: bash # required here: a composite action has no default shell
+      working-directory: ${{ inputs.app }}

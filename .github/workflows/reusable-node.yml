@@ -1,0 +1,91 @@
+name: reusable-node
+
+# the checks that every application on Node has. Called from api.yml, later from web.yml
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: The folder of the application, for example apps/api
+        type: string
+        required: true
+      format:
+        description: What prettier checks, with spaces
+        type: string
+        default: src
+      node-versions:
+        description: JSON list of the versions for the unit tests
+        type: string
+        default: '[26]'
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+        with:
+          app: ${{ inputs.app }}
+      - name: Format
+        env:
+          FORMAT: ${{ inputs.format }}
+        run: npx prettier --check $FORMAT
+      - name: Lint
+        run: npm run lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+        with:
+          app: ${{ inputs.app }}
+      - name: Memory of the type check
+        uses: actions/cache@v6
+        with:
+          path: ${{ inputs.app }}/dist/tsconfig.tsbuildinfo
+          # a cache never changes: a new commit saves a new one ...
+          key: tsc-${{ inputs.app }}-${{ runner.os }}-${{ hashFiles(format('{0}/package-lock.json', inputs.app), format('{0}/tsconfig.json', inputs.app)) }}-${{ github.sha }}
+          # ... and starts from the newest one with the same packages
+          restore-keys: |
+            tsc-${{ inputs.app }}-${{ runner.os }}-${{ hashFiles(format('{0}/package-lock.json', inputs.app), format('{0}/tsconfig.json', inputs.app)) }}-
+      - name: Types
+        run: npm run typecheck
+
+  unit:
+    strategy:
+      fail-fast: false # Node 24 is red: we still want to know about Node 26
+      matrix:
+        node: ${{ fromJSON(inputs.node-versions) }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+        with:
+          app: ${{ inputs.app }}
+          node-version: ${{ matrix.node }}
+      - name: Unit tests
+        run: npm test -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=report.json
+      - uses: actions/upload-artifact@v7
+        if: always() # the report of a red run is the interesting one
+        with:
+          name: report-unit-node-${{ matrix.node }}
+          path: ${{ inputs.app }}/report.json
+          retention-days: 7
