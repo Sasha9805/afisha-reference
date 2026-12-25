@@ -1,0 +1,95 @@
+# One server with everything on it, as apps/api/compose.prod.yaml, but nothing is built here:
+# the image comes from the registry. In this folder:
+#   export API_IMAGE=ghcr.io/<owner>/afisha-api@sha256:...
+#   docker compose --env-file .env.production.local -f compose.release.yaml up -d --wait
+name: afisha
+
+x-app: &app
+  image: ${API_IMAGE:?which image? ghcr.io/<owner>/afisha-api@sha256:...}
+  env_file: ${SERVER_DIR:-.}/.env.production.local
+  environment: &app-env
+    # inside the network of compose a service is found by its name
+    DB_HOST: postgres
+    DB_PORT: 5432
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+  restart: unless-stopped
+  # the files of the image cannot be changed, even by a hole in the code;
+  # only this folder can be written
+  read_only: true
+  volumes:
+    - uploads:/app/var/uploads
+  security_opt: ['no-new-privileges:true']
+
+services:
+  # runs once before the others and ends
+  migrate:
+    <<: *app
+    command: node node_modules/typeorm/cli.js migration:run -d dist/db/data-source.js
+    restart: 'no'
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    environment:
+      <<: *app-env
+      WORKER_ENABLED: 'false'
+      CRON_ENABLED: 'false'
+    ports:
+      # nginx on the same server stands before it
+      - '127.0.0.1:${PUBLISH_PORT:-3000}:3000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health/ready']
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      start_interval: 1s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  # the same image, another command
+  worker:
+    <<: *app
+    command: node dist/worker
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  # no `ports`: nobody outside can reach the database
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres-prod:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER} -d ${DB_NAME}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+      start_interval: 1s
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-prod:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+      start_interval: 1s
+
+volumes:
+  postgres-prod:
+  redis-prod:
+  uploads:

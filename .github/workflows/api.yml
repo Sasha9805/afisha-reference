@@ -10,6 +10,7 @@ on:
       - '.github/workflows/reusable-node.yml'
       - '.github/actions/**'
       - '.github/scripts/**'
+      - 'deploy/**' # the smoke test of the image lies there
   pull_request: # without `paths`: `api-gate` must report in every pull request
 
 # the token of this run may only read the code
@@ -53,6 +54,7 @@ jobs:
               - '.github/workflows/reusable-node.yml'
               - '.github/actions/**'
               - '.github/scripts/**'
+              - 'deploy/**'
             contract:
               - 'apps/api/openapi.json'
 
@@ -170,6 +172,11 @@ jobs:
             docker history --format '{{.Size}}\t{{.CreatedBy}}' afisha-api:ci | grep -v '^0B'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: The image works with a new empty database
+        shell: bash # this line adds `pipefail`: without it the result of `tee` is the result
+        run: |
+          deploy/smoke.sh afisha-api:ci | tee smoke.txt
+          { echo '### Smoke test'; echo '```'; cat smoke.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: The image as a file, for the job `publish`
         if: github.ref == 'refs/heads/main'
         run: docker save --output image.tar afisha-api:ci
