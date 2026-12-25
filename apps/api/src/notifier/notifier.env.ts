@@ -32,6 +32,9 @@ export class NotifierEnv {
   @Max(65535)
   REDIS_PORT: number = 6379;
 
+  @IsIn(['true', 'false'])
+  REDIS_TLS: 'true' | 'false' = 'false';
+
   @IsString()
   @IsNotEmpty()
   MAIL_FROM: string = 'Afisha <no-reply@example.com>';

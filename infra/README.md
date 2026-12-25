@@ -6,7 +6,7 @@ The cloud of afisha, in Terraform.
 |---|---|---|---|
 | `bootstrap` | the bucket for the states of the others | a file on your computer | once |
 | `base` | what costs cents: the network, the budget, the registry of images, the log, the roles; more later | `base/terraform.tfstate` in the bucket | stays |
-| `app` | what costs by the hour: the database; more later | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
+| `app` | what costs by the hour: the database, the queue; more later | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
 | `scripts` | small commands around `aws`, with tests on a made-up `aws` | none | |
 | `modules/network` | our own module, `base` calls it | none: a module has no state | |
 
@@ -63,6 +63,12 @@ docker buildx imagetools inspect "$REPO:sha-<commit>"     # the same digest
 ```bash
 infra/scripts/run-task.sh node --version     # start, wait, print the log, answer with the exit code of the container
 aws logs tail /afisha/prod --since 1h --follow --region eu-central-1
+```
+
+The worker for a minute, then it is stopped:
+
+```bash
+timeout 60 infra/scripts/run-task.sh -e WORKER_ENABLED=true -e CRON_ENABLED=true node dist/worker
 ```
 
 ## Secrets

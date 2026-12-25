@@ -8,6 +8,7 @@ interface Settings {
   NOTIFIER_PORT: number;
   REDIS_HOST: string;
   REDIS_PORT: number;
+  REDIS_TLS: 'true' | 'false';
 }
 
 // one function for both sides: they must not choose different ways
@@ -18,6 +19,7 @@ export function notifierTransport(env: Settings) {
       options: {
         host: env.REDIS_HOST,
         port: env.REDIS_PORT,
+        tls: env.REDIS_TLS === 'true' ? {} : undefined,
         // by default there are no attempts: after one break of the connection
         // the service would be alive and deaf
         retryAttempts: Infinity,

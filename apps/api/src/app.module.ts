@@ -70,9 +70,19 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     CacheModule.registerAsync({
       isGlobal: true,
       inject: [redisConfig.KEY],
-      useFactory: ({ host, port, db }: ConfigType<typeof redisConfig>) => ({
+      useFactory: ({
+        host,
+        port,
+        db,
+        tls,
+      }: ConfigType<typeof redisConfig>) => ({
         ttl: 60_000,
-        stores: [redisCacheStore(`redis://${host}:${port}/${db}`)],
+        stores: [
+          // two `s`: with TLS
+          redisCacheStore(
+            `${tls ? 'rediss' : 'redis'}://${host}:${port}/${db}`,
+          ),
+        ],
       }),
     }),
     ScheduleModule.forRootAsync({

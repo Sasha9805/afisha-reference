@@ -12,6 +12,9 @@ locals {
     DB_SSL    = "true"
     DB_SSL_CA = "/app/certs/rds.pem"
 
+    REDIS_HOST = aws_elasticache_replication_group.main.primary_endpoint_address
+    REDIS_TLS  = "true"
+
     # the worker is another container
     WORKER_ENABLED = "false"
     CRON_ENABLED   = "false"

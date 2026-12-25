@@ -129,6 +129,11 @@ export class Env {
   @Max(65535)
   REDIS_PORT: number = 6379;
 
+  // talk to Redis through TLS. The other side must do the same: a mismatch is not
+  // an error, it is silence
+  @IsIn(['true', 'false'])
+  REDIS_TLS: 'true' | 'false' = 'false';
+
   // Redis has 16 numbered databases; the tests take another one
   @Type(() => Number)
   @IsInt()
