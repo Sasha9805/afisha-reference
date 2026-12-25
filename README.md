@@ -16,6 +16,20 @@ One repository, several applications around one API: events and sign-ups.
 - The version of Node is in `.nvmrc`: `nvm use` reads it here, the pipeline reads it on GitHub.
 - `main` is always ready for a release.
 
+## Settings that are not in git
+
+A clone does not bring them, a person makes them once on GitHub. The values of secrets are never written here.
+
+| Setting | Level | Kind | Who reads it |
+|---|---|---|---|
+| ruleset `main` | repository | rule | GitHub, before every merge |
+| `API_URL` | environment `github-pages` | variable | the job `deploy` of `web.yml` |
+| `API_URL` | environment `mobile-release` | variable | the job `build` of `release-mobile.yml` |
+| `AFISHA_KEYSTORE_BASE64`, `AFISHA_KEYSTORE_PASSWORD`, `AFISHA_KEY_ALIAS`, `AFISHA_KEY_PASSWORD` | environment `mobile-release` | secrets, the key of the application | the job `build` of `release-mobile.yml` |
+| `LAB_PLACE`, `LAB_SECRET` | repository and environment `lab` | variable and secret, test values | `lab-secrets.yml` |
+
+`GITHUB_TOKEN` is not in the list: GitHub makes a new one for every job, and it dies with the job.
+
 ## Start
 
 ```bash
