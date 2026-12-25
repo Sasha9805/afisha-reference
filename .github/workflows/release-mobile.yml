@@ -1,0 +1,105 @@
+name: release-mobile
+
+# git tag -a mobile-v1.0.0 -m 'Mobile 1.0.0' <commit> && git push origin mobile-v1.0.0
+on:
+  push:
+    tags: ['mobile-v*']
+
+permissions:
+  contents: read
+
+concurrency: # one release after another
+  group: release-mobile
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash # with this line `a | tee file` is red when `a` is red; without it only tee counts
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: mobile-release # the key lives here; the environment can ask for an approval
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      previous: ${{ steps.version.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # all tags and main: see the next step
+      - name: Version from the tag
+        id: version
+        run: |
+          version=${GITHUB_REF_NAME#mobile-v}
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::the tag must look like mobile-v1.2.3, got: $GITHUB_REF_NAME"
+            exit 1
+          fi
+          # only main was checked: a tag on another branch would sign unchecked code
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on a commit of main"
+            exit 1
+          fi
+          # without this GitHub may take the last tag of another application
+          previous=$(git describe --tags --abbrev=0 --match 'mobile-v*' HEAD^ || true)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+      # no caches in this job: what goes to people is built from the lock file only
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+        working-directory: apps/mobile
+      - name: What is different in this build
+        working-directory: apps/mobile
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          API_URL: ${{ vars.API_URL }} # a variable of the environment; empty: examples
+        run: |
+          node -p 'JSON.stringify({ version: process.env.VERSION, commit: process.env.GITHUB_SHA, apiUrl: process.env.API_URL })' > src/build.json
+          cat src/build.json
+      - name: Signed APK and AAB
+        working-directory: apps/mobile/android
+        # the secrets are here and in no other step
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AFISHA_KEYSTORE_BASE64 }}
+          ORG_GRADLE_PROJECT_AFISHA_KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+          ORG_GRADLE_PROJECT_AFISHA_KEYSTORE_PASSWORD: ${{ secrets.AFISHA_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_AFISHA_KEY_ALIAS: ${{ secrets.AFISHA_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_AFISHA_KEY_PASSWORD: ${{ secrets.AFISHA_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_AFISHA_VERSION_NAME: ${{ steps.version.outputs.version }}
+          ORG_GRADLE_PROJECT_AFISHA_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::no secret AFISHA_KEYSTORE_BASE64 in the environment mobile-release"
+            exit 1
+          fi
+          trap 'rm -f "$ORG_GRADLE_PROJECT_AFISHA_KEYSTORE_FILE"' EXIT
+          (umask 077 && base64 -d <<< "$KEYSTORE_BASE64" > "$ORG_GRADLE_PROJECT_AFISHA_KEYSTORE_FILE")
+          unset KEYSTORE_BASE64
+          # --no-daemon: no process with the passwords stays for the next steps
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --console=plain \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+      - name: Files with the version in the name, whose key is it
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "release/afisha-$VERSION.apk"
+          cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab "release/afisha-$VERSION.aab"
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs "release/afisha-$VERSION.apk" | tee certs.txt
+          grep 'certificate SHA-256' certs.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release # in a public repository everybody with an account can download it
+          path: release/
+          if-no-files-found: error
+          retention-days: 7

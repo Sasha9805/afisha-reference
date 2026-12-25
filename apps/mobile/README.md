@@ -35,3 +35,17 @@ A debug build has no JavaScript inside: it asks Metro (`npm start`) for it. A re
 npm run api:types  # after every change of openapi.json; commit the result
 npm run api:check  # is it fresh?
 ```
+
+## A release
+
+A tag `mobile-v1.2.3` on a commit of `main` starts `.github/workflows/release-mobile.yml`. The key is not in the repository; Gradle takes it from four properties, here from the environment:
+
+```bash
+export ORG_GRADLE_PROJECT_AFISHA_KEYSTORE_FILE=/path/to/the/file.p12
+export ORG_GRADLE_PROJECT_AFISHA_KEYSTORE_PASSWORD=...
+export ORG_GRADLE_PROJECT_AFISHA_KEY_ALIAS=...
+export ORG_GRADLE_PROJECT_AFISHA_KEY_PASSWORD=...
+./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+Without them a release build stops at once and says what is missing. A debug build does not need them.

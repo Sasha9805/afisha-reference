@@ -72,6 +72,20 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// The release key is never in the repository. Four Gradle properties, usually from the environment:
+// ORG_GRADLE_PROJECT_AFISHA_KEYSTORE_FILE=/path/to/file and so on
+def releaseKeyNames = ['AFISHA_KEYSTORE_FILE', 'AFISHA_KEYSTORE_PASSWORD', 'AFISHA_KEY_ALIAS', 'AFISHA_KEY_PASSWORD']
+def releaseKey = releaseKeyNames.collectEntries { [it, findProperty(it)] }
+// a secret that does not exist on GitHub comes as an empty string: also missing
+def missingKey = releaseKeyNames.findAll { !releaseKey[it] }
+
+// ask at the start, not after minutes of work. A debug build needs none of this
+gradle.taskGraph.whenReady { graph ->
+    if (missingKey && graph.hasTask(':app:preReleaseBuild')) {
+        throw new GradleException("The release build has no signing key. Missing: ${missingKey.join(', ')}. See apps/mobile/README.md")
+    }
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -82,8 +96,9 @@ android {
         applicationId "com.afisha.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Android installs an update only over a smaller versionCode
+        versionCode((findProperty('AFISHA_VERSION_CODE') ?: '1').toInteger())
+        versionName findProperty('AFISHA_VERSION_NAME') ?: 'local'
     }
     signingConfigs {
         debug {
@@ -92,15 +107,21 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            if (!missingKey) {
+                storeFile file(releaseKey.AFISHA_KEYSTORE_FILE)
+                storePassword releaseKey.AFISHA_KEYSTORE_PASSWORD
+                keyAlias releaseKey.AFISHA_KEY_ALIAS
+                keyPassword releaseKey.AFISHA_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release // the template signs with the debug key here
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
