@@ -30,4 +30,4 @@ The secrets are made by Terraform in Parameter Store, the server writes them int
 
 ## The end
 
-`make server-down` deletes the server and its disk. A stopped server pays for the disk.
+`make server-down` deletes the server and its disk. A stopped server pays for the disk. When one server is enough and when it is not: `docs/one-server.md`.
