@@ -1,4 +1,4 @@
-# for the tests of the scripts: a made-up `aws` and `terraform`, nobody is asked, nothing is started
+# for the tests of the scripts: a made-up `aws` and `docker`, nobody is asked, nothing is started
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export PATH="$here/fake:$PATH" FAKE_CALLS
 FAKE_CALLS=$(mktemp)

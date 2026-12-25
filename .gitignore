@@ -1,6 +1,7 @@
 # packages and builds of every app
 node_modules/
 dist/
+dist-aws/
 build/
 coverage/
 *.log

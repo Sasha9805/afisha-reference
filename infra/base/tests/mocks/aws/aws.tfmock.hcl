@@ -5,6 +5,12 @@ mock_data "aws_caller_identity" {
   }
 }
 
+mock_resource "aws_ssm_parameter" {
+  defaults = {
+    arn = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/made-up"
+  }
+}
+
 mock_resource "aws_sns_topic" {
   defaults = {
     arn = "arn:aws:sns:eu-central-1:123456789012:afisha-alerts"

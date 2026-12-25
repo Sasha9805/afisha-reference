@@ -71,6 +71,22 @@ run "who_deploys_gives_only_our_two_roles" {
   }
 }
 
+run "who_puts_the_page_cannot_touch_the_rest" {
+  command = apply
+
+  assert {
+    condition = join(" ", sort(flatten([
+      for s in jsondecode(aws_iam_role_policy.ci_web.policy).Statement : s.Action
+    ]))) == "cloudfront:CreateInvalidation cloudfront:GetInvalidation s3:ListBucket s3:PutObject ssm:GetParameter"
+    error_message = "The job of the page has a right that it does not need."
+  }
+
+  assert {
+    condition     = strcontains(aws_iam_role.ci_web.assume_role_policy, "repo:me@123/afisha@456:environment:prod-web\"")
+    error_message = "The page is put from its own environment."
+  }
+}
+
 run "a_star_is_not_a_repository" {
   command = plan
 

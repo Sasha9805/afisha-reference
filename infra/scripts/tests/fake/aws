@@ -4,9 +4,11 @@ printf '%s\n' "$*" >> "$FAKE_CALLS"
 arn=arn:aws:ecs:eu-central-1:123456789012
 case "$1 $2" in
   'ssm get-parameter')
+    [ "$4" != /afisha/web ] || { echo '{"bucket":"the-bucket","distribution":"E1","url":"https://page.example"}'; exit; }
     [ -z "${FAKE_DOWN:-}" ] || { echo 'An error occurred (ParameterNotFound) when calling the GetParameter operation' >&2; exit 254; }
     echo '{"cluster":"afisha","api_task":"afisha-api","log_group":"/afisha/prod","api_url":"https://api.example","task_network":{"awsvpcConfiguration":{}}}' ;;
   'ecr describe-repositories') echo 'registry.example/afisha-api' ;;
+  'cloudfront create-invalidation') echo I1 ;;
   'ecr list-images') echo "${FAKE_THERE:-}" ;;
   'ecs run-task') printf '%b\n' "${FAKE_RUN:-$arn:task/afisha/abc123\tNone}" ;;
   'ecs wait')

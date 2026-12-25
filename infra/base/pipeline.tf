@@ -10,6 +10,7 @@ locals {
   ci_jobs = {
     push   = "ref:refs/heads/main" # a job without an environment: then the branch stands there
     deploy = "environment:prod"
+    web    = "environment:prod-web"
   }
 
   # Without the line about `sub` every repository on GitHub could put on our roles.

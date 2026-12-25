@@ -14,6 +14,8 @@ check 'the address of the API is never overwritten' 0 'config.json --only-show-e
 check 'nothing is deleted' 0 'nothing' \
   bash -c "'$deploy' '$dist'; grep -qE -- '--delete| rm ' '$FAKE_CALLS' || echo nothing"
 
+check 'the end is when CloudFront has forgotten the old page' 0 'wait invalidation-completed --distribution-id E1 --id I1' "$deploy" "$dist"
+
 # the function of CloudFront is ordinary JavaScript
 spa() { node -e 'const { readFileSync } = require("node:fs"); eval(readFileSync(process.argv[1], "utf8") + ";console.log("+"`<${handler({ request: { uri: process.argv[2] } }).uri}>`)")' "$here/../../base/spa.js" "$1"; }
 check 'a page inside the application is index.html' 0 '</index.html>' spa /events/5

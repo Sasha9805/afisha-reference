@@ -78,7 +78,8 @@ jobs:
       - name: schema.d.ts is made from the present openapi.json
         run: npm run api:check
 
-  # the only build. Everybody after this job takes the artifact and never builds again
+  # Two sites, two builds: the address of every file is written inside the page, and Pages has a folder
+  # before it. The code is one. Everybody after this job takes an artifact and never builds again
   build:
     needs: changes
     if: needs.changes.outputs.web == 'true'
@@ -97,17 +98,24 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/ # Pages serves a project from a folder
         run: npm run build
+      - name: Build for CloudFront, from the root of the site
+        run: npm run build -- --outDir dist-aws
       - name: Page for unknown addresses, stamp of the build
         run: |
-          cp dist/index.html dist/404.html
-          printf '{ "commit": "%s", "builtAt": "%s" }\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/build.json
-          cat dist/build.json
+          cp dist/index.html dist/404.html # for CloudFront infra/base/spa.js does it
+          printf '{ "commit": "%s", "builtAt": "%s" }\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee dist/build.json dist-aws/build.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-dist
           path: apps/web/dist
           if-no-files-found: error # the default is only a warning
           retention-days: 30 # so long an old version can be deployed again
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist-aws
+          path: apps/web/dist-aws
+          if-no-files-found: error
+          retention-days: 30
 
   # the required check of this workflow. The name differs from `api-gate`:
   # a branch rule knows a check only by the name of its job
@@ -182,3 +190,48 @@ jobs:
         id: pages
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+  # The same page in our own cloud. It works when the API is down too: then it says so.
+  # To go back: run this job again in an older run
+  deploy-aws:
+    needs: [changes, web-gate]
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.web == 'true' && vars.AWS_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # AWS believes the signed paper of GitHub, there are no keys
+    environment:
+      name: prod-web
+      url: ${{ steps.page.outputs.url }}
+    concurrency:
+      group: prod-web
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: .
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist-aws
+          path: dist
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/afisha-ci-web
+          aws-region: eu-central-1
+      - name: Files to S3
+        id: page
+        run: |
+          infra/scripts/deploy-web.sh dist | tee result.txt
+          echo "url=$(sed -n 's/^the page is at //p' result.txt)" >> "$GITHUB_OUTPUT"
+      - name: People see the new page
+        env:
+          URL: ${{ steps.page.outputs.url }}
+        run: |
+          now=$(curl -sSf --max-time 10 "$URL/build.json" | jq -r .commit)
+          echo "$URL: $now" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$now" = "$GITHUB_SHA" ]

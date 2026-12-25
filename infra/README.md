@@ -91,7 +91,7 @@ The other half is on GitHub: the table «Settings that are not in git» in the `
 ## The web page
 
 ```bash
-make web                                         # build, then the files go to S3
+make web                                         # build, then the files go to S3; after a merge `web.yml` does it
 terraform -chdir=infra/base output -raw web_url  # the address stays the same as long as `base` lives
 ```
 

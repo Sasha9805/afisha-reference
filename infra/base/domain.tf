@@ -15,6 +15,8 @@ locals {
     zone_id         = module.domain[0].zone_id
     certificate_arn = module.domain[0].certificate_arn
   } : null
+
+  web_url = "https://${try(local.own_name.name, aws_cloudfront_distribution.web.domain_name)}"
 }
 
 # An alias is a record of Route 53 only: it costs nothing and may stand at the name itself, a CNAME may not

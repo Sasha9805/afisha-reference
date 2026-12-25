@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-# in place of `terraform output -raw <name>`
-echo "the-${*: -1}"
