@@ -9,6 +9,11 @@ output "api_task" {
   value       = aws_ecs_task_definition.api.family
 }
 
+output "api_url" {
+  description = "The address of the API"
+  value       = "http://${aws_lb.main.dns_name}"
+}
+
 output "log_group" {
   description = "Where every container writes"
   value       = local.base.log_group

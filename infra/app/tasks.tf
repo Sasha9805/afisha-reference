@@ -4,6 +4,8 @@ locals {
     LOG_FORMAT = "json"
     LOG_LEVEL  = "log"
 
+    TRUST_PROXY = "1" # the load balancer: the address of a person is in X-Forwarded-For
+
     DB_HOST = aws_db_instance.main.address
     DB_USER = aws_db_instance.main.username
     DB_NAME = aws_db_instance.main.db_name
@@ -53,6 +55,7 @@ resource "aws_ecs_task_definition" "api" {
 
     portMappings           = [{ containerPort = 3000, protocol = "tcp" }]
     readonlyRootFilesystem = true # as in compose.prod.yaml: a hole in the code cannot change the files
+    stopTimeout            = 15   # seconds from SIGTERM to SIGKILL; the application gives itself 8
     mountPoints            = [{ sourceVolume = "var", containerPath = "/app/var" }]
 
     environment = [for name, value in local.api_environment : { name = name, value = value }]

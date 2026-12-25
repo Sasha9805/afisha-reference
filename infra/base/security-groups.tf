@@ -10,12 +10,16 @@ locals {
 
   # who may come in. All rules are in one table: the test looks at every line of it,
   # but it cannot see a rule written as a separate resource
-  ingress = {
-    alb_from_cloudfront = { group = "alb", port = 80, source = "cloudfront" }
-    api_from_alb        = { group = "api", port = 3000, source = "alb" }
-    db_from_api         = { group = "db", port = 5432, source = "api" }
-    cache_from_api      = { group = "cache", port = 6379, source = "api" }
-  }
+  ingress = merge(
+    {
+      alb_from_cloudfront = { group = "alb", port = 80, source = "cloudfront" }
+      api_from_alb        = { group = "api", port = 3000, source = "alb" }
+      db_from_api         = { group = "db", port = 5432, source = "api" }
+      cache_from_api      = { group = "cache", port = 6379, source = "api" }
+    },
+    # for the days before CloudFront: one address, only to the load balancer
+    { for ip in var.my_ip[*] : "alb_from_me" => { group = "alb", port = 80, source = "${ip}/32" } },
+  )
 
   # who may begin a conversation. An answer needs no rule. `db` and `cache` never begin
   egress = {
@@ -50,8 +54,10 @@ resource "aws_vpc_security_group_ingress_rule" "this" {
   from_port         = each.value.port
   to_port           = each.value.port
 
+  # a source is the list of CloudFront, an address with a mask, or the name of a group
   prefix_list_id               = each.value.source == "cloudfront" ? data.aws_ec2_managed_prefix_list.cloudfront.id : null
-  referenced_security_group_id = each.value.source == "cloudfront" ? null : aws_security_group.this[each.value.source].id
+  cidr_ipv4                    = strcontains(each.value.source, "/") ? each.value.source : null
+  referenced_security_group_id = contains(keys(local.security_groups), each.value.source) ? aws_security_group.this[each.value.source].id : null
 }
 
 resource "aws_vpc_security_group_egress_rule" "this" {

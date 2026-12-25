@@ -20,6 +20,11 @@ export function setupApp(app: NestExpressApplication): void {
     ConfigType<typeof httpConfig>
   >(httpConfig.KEY);
   setupVersions(app);
+  // A proxy keeps its connections to us open and sends the next request into an old
+  // one. If we close first (Node: after 5 seconds of silence), that request dies
+  // with 502. So we wait longer than the proxy: nginx and the load balancer of
+  // AWS wait 60 seconds
+  app.getHttpServer().keepAliveTimeout = 65_000;
   // whose address is `req.ip`: of the proxy or of the client. The limits of
   // requests count by it. A number, never `true`: see prod-02
   app.set('trust proxy', trustProxy);

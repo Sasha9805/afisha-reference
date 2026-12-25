@@ -1,2 +1,5 @@
 # copy to terraform.tfvars: Terraform reads that name by itself, git does not take it
 alert_email = "you@example.com"
+
+# only until there is CloudFront: curl https://checkip.amazonaws.com
+# my_ip = "203.0.113.7"
