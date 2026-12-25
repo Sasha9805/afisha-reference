@@ -9,6 +9,7 @@ export const PASSWORD = 'correct horse';
 export interface TestUser {
   id: number;
   bearer: string; // value of the header Authorization
+  refreshToken: string;
 }
 
 // registers and logs in through the API, like a real client
@@ -31,5 +32,9 @@ export async function createUser(
     .post('/auth/login')
     .send({ email, password: PASSWORD })
     .expect(200);
-  return { id: user.id, bearer: `Bearer ${body.accessToken}` };
+  return {
+    id: user.id,
+    bearer: `Bearer ${body.accessToken}`,
+    refreshToken: body.refreshToken,
+  };
 }

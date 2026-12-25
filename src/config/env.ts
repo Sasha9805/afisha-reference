@@ -71,6 +71,12 @@ export class Env {
   @Min(1)
   @Max(3600)
   ACCESS_TOKEN_TTL: number = 900;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  REFRESH_TOKEN_TTL_DAYS: number = 30;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

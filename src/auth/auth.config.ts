@@ -6,5 +6,6 @@ export const authConfig = registerAs('auth', () => {
   return {
     jwtSecret: env.JWT_SECRET,
     accessTokenTtl: env.ACCESS_TOKEN_TTL, // seconds
+    refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
   };
 });

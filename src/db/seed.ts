@@ -50,7 +50,7 @@ async function seed() {
 
   await app.get(DataSource).transaction(async (manager) => {
     await manager.query(
-      'TRUNCATE TABLE "users", "events", "registrations" RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE "users", "events", "registrations", "sessions" RESTART IDENTITY CASCADE',
     );
 
     const users = new Map<string, User>();

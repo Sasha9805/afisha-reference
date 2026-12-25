@@ -4,6 +4,7 @@ import { UsersService } from '../users/users.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { PasswordService } from './password.service.js';
+import { SessionsService } from './sessions.service.js';
 import { TokenService } from './token.service.js';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class AuthService {
     private readonly users: UsersService,
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
+    private readonly sessions: SessionsService,
   ) {}
 
   async register({ email, name, password }: RegisterDto): Promise<User> {
@@ -27,6 +29,21 @@ export class AuthService {
         errorCode: 'WRONG_CREDENTIALS',
       });
     }
-    return this.tokens.issueAccess(user);
+    const refreshToken = await this.sessions.open(user);
+    return { ...(await this.tokens.issueAccess(user)), refreshToken };
+  }
+
+  async refresh(oldToken: string) {
+    // the user is read again, so a new role gets into the new token
+    const { user, refreshToken } = await this.sessions.rotate(oldToken);
+    return { ...(await this.tokens.issueAccess(user)), refreshToken };
+  }
+
+  logout(refreshToken: string): Promise<void> {
+    return this.sessions.close(refreshToken);
+  }
+
+  logoutEverywhere(userId: number): Promise<void> {
+    return this.sessions.closeAll(userId);
   }
 }
