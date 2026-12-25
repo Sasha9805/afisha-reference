@@ -1,6 +1,6 @@
 name: reusable-node
 
-# the checks that every application on Node has. Called from api.yml and web.yml
+# the checks that every application on Node has. Called from api.yml, web.yml and mobile.yml
 on:
   workflow_call:
     inputs:
@@ -20,6 +20,10 @@ on:
         description: Keep dist/tsconfig.tsbuildinfo between runs
         type: boolean
         default: true
+      test-args:
+        description: Flags for `npm test`. They must ask for a JSON report; the default is for Vitest
+        type: string
+        default: --reporter=default --reporter=github-actions --reporter=json
 
 permissions:
   contents: read
@@ -96,7 +100,10 @@ jobs:
           app: ${{ inputs.app }}
           node-version: ${{ matrix.node }}
       - name: Unit tests
-        run: npm test -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json="$REPORT.json"
+        env:
+          TEST_ARGS: ${{ inputs.test-args }}
+        # the file has the same name for every test runner: the next step looks for it
+        run: npm test -- $TEST_ARGS --outputFile="$REPORT.json"
       - uses: actions/upload-artifact@v7
         if: always() # the report of a red run is the interesting one
         with:

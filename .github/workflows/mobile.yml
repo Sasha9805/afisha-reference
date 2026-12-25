@@ -1,0 +1,151 @@
+name: mobile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'apps/api/openapi.json' # the contract: the app is checked against the new one
+      - '.nvmrc'
+      - '.github/workflows/mobile.yml'
+      - '.github/workflows/reusable-node.yml'
+      - '.github/actions/**'
+  pull_request: # without `paths`: `mobile-gate` must report in every pull request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: apps/mobile
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the list of changed files of a pull request
+    outputs:
+      mobile: ${{ steps.filter.outputs.mobile }}
+      native: ${{ steps.filter.outputs.native }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            mobile:
+              - 'apps/mobile/**'
+              - 'apps/api/openapi.json'
+              - '.nvmrc'
+              - '.github/workflows/mobile.yml'
+              - '.github/workflows/reusable-node.yml'
+              - '.github/actions/**'
+            # what can break the Android build. A package with native code
+            # may change in the lock file alone
+            native:
+              - 'apps/mobile/android/**'
+              - 'apps/mobile/package.json'
+              - 'apps/mobile/package-lock.json'
+              - '.github/workflows/mobile.yml'
+
+  # the fast lane: every change of the app
+  static:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    uses: ./.github/workflows/reusable-node.yml
+    with:
+      app: apps/mobile
+      format: src index.js
+      cache-types: false
+      # Jest, not Vitest: the same three reports, other flags
+      test-args: --ci --reporters=default --reporters=github-actions --json
+
+  contract:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+        with:
+          app: apps/mobile
+      - name: schema.d.ts is made from the present openapi.json
+        run: npm run api:check
+
+  # the slow lane: only if the native part could have changed
+  android:
+    needs: [changes, static]
+    if: needs.changes.outputs.native == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+        with:
+          app: apps/mobile
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17 # the default of the runner is newer than React Native wants
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/android/*.gradle
+            apps/mobile/android/app/build.gradle
+            apps/mobile/android/gradle.properties
+            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+      - name: Debug APK
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a --console=plain
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-debug # no JavaScript inside: it needs Metro
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  # the required check of this workflow, next to `api-gate` and `web-gate`
+  mobile-gate:
+    if: always()
+    needs: [changes, static, contract, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: . # nothing is checked out here, there is no apps/mobile
+    steps:
+      - name: Every job is green, or there was nothing to do
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          CHANGES: ${{ needs.changes.result }}
+          MOBILE: ${{ needs.changes.outputs.mobile }}
+          NATIVE: ${{ needs.changes.outputs.native }}
+          FAST: ${{ needs.static.result }} ${{ needs.contract.result }}
+          ANDROID: ${{ needs.android.result }}
+        run: |
+          echo "$NEEDS"
+          if [ "$CHANGES" != success ]; then
+            echo "::error::we do not know what has changed: $CHANGES"
+            exit 1
+          fi
+          # `skipped` is fine only if this lane had nothing to do
+          fast=success
+          if [ "$MOBILE" = false ]; then fast=skipped; fi
+          android=success
+          if [ "$NATIVE" = false ]; then android=skipped; fi
+          if [ "$FAST" != "$fast $fast" ] || [ "$ANDROID" != "$android" ]; then
+            echo "::error::expected $fast $fast and $android, got: $FAST and $ANDROID"
+            exit 1
+          fi
