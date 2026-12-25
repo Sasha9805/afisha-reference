@@ -9,6 +9,14 @@ npm run check      # everything that the pipeline checks
 npm run build      # the folder dist/
 ```
 
+## The address of the page
+
+GitHub Pages serves the site from a folder, `https://<user>.github.io/<repository>/`. Vite must know the folder when it builds, the pipeline gives it in `BASE_PATH`:
+
+```bash
+BASE_PATH=/afisha/ npm run build
+```
+
 ## The address of the API
 
 `public/config.json` is copied to `dist/` as it is, and the page reads it when it opens:

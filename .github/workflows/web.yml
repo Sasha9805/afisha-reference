@@ -86,9 +86,12 @@ jobs:
         with:
           app: apps/web
       - name: Build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/ # Pages serves a project from a folder
         run: npm run build
-      - name: Stamp of the build
+      - name: Page for unknown addresses, stamp of the build
         run: |
+          cp dist/index.html dist/404.html
           printf '{ "commit": "%s", "builtAt": "%s" }\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/build.json
           cat dist/build.json
       - uses: actions/upload-artifact@v7
@@ -130,3 +133,34 @@ jobs:
               exit 1
             fi
           done
+
+  # takes the files that were checked, builds nothing
+  deploy:
+    needs: [changes, web-gate]
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write # to deploy to Pages
+      id-token: write # Pages asks for a proof of which workflow is deploying
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency: # one deploy at a time, and a started one is never stopped half-way
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: dist
+      - uses: actions/configure-pages@v6 # stops here if Pages is not enabled in the settings
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          # a second attempt uploads again, and deploy-pages refuses two artifacts with one name
+          name: github-pages-${{ github.run_attempt }}
+          path: dist
+      - uses: actions/deploy-pages@v5
+        id: pages
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
