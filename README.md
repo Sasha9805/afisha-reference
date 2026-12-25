@@ -8,6 +8,7 @@ One repository, several applications around one API: events and sign-ups.
 | `apps/web` | the web page: Vite, React; a folder of files without a server |
 | `apps/mobile` | the mobile application: React Native, Android only |
 | `deploy` | a server in one file and the scripts for it |
+| `infra` | the cloud in Terraform; `make up` and `make down` in the root |
 | `.github` | what GitHub does by itself after a push |
 | `docs` | the checklist of the pipeline; the same pipeline in other systems |
 

@@ -1,13 +1,14 @@
 provider "aws" {
   region = var.region
 
-  # goes to every resource by itself: nobody can forget it
   default_tags {
-    tags = local.tags
+    tags = {
+      Project = "afisha"
+      Stack   = "app"
+    }
   }
 
-  # `-var offline=true`: a plan without an account. Nothing is asked from AWS,
-  # and nothing can be created with such a key
+  # `-var offline=true`: a plan without an account
   access_key                  = var.offline ? "offline" : null
   secret_key                  = var.offline ? "offline" : null
   skip_credentials_validation = var.offline

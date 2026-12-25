@@ -1,2 +1,2 @@
 # copy to terraform.tfvars: Terraform reads that name by itself, git does not take it
-suffix = "k7example"
+state_bucket = "afisha-tfstate-k7example"
