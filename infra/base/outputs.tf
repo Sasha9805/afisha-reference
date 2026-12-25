@@ -73,3 +73,8 @@ output "covers_bucket" {
   description = "Where the API puts the covers"
   value       = aws_s3_bucket.covers.bucket
 }
+
+output "mail_from" {
+  description = "Who the letters come from"
+  value       = "Afisha <${aws_sesv2_email_identity.me.email_identity}>"
+}

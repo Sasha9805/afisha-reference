@@ -147,3 +147,17 @@ run "covers_go_to_the_bucket" {
     error_message = "The API does not know where the covers live."
   }
 }
+
+# the queue belongs to the worker, so the letters too
+run "the_worker_sends_real_letters" {
+  command = apply
+
+  assert {
+    condition = length(setintersection(toset(module.worker.task.container.environment), toset([
+      { name = "MAIL_SES", value = "true" },
+      { name = "MAIL_FROM", value = "Afisha <you@example.com>" },
+      { name = "AWS_REGION", value = "eu-central-1" },
+    ]))) == 3
+    error_message = "The letters would go to the log, and nobody would notice."
+  }
+}

@@ -22,3 +22,9 @@ mock_resource "aws_cloudfront_function" {
     arn = "arn:aws:cloudfront::123456789012:function/afisha-spa"
   }
 }
+
+mock_resource "aws_sesv2_email_identity" {
+  defaults = {
+    arn = "arn:aws:ses:eu-central-1:123456789012:identity/you@example.com"
+  }
+}

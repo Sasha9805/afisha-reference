@@ -7,7 +7,7 @@ export interface Letter {
 }
 
 // what the rest of the code knows about sending. The real sender is chosen
-// by NotificationsModule; a real mail service would be one more class
+// by NotificationsModule: a log, a folder, another application, or Amazon SES
 export abstract class Mailer {
   abstract send(letter: Letter): Promise<void>;
 }

@@ -71,6 +71,10 @@ module "worker" {
     WORKER_ENABLED = "true"
     CRON_ENABLED   = "true"
     HEARTBEAT_FILE = "/app/var/worker.alive"
+
+    # without these two the letters go to the log
+    MAIL_SES  = "true"
+    MAIL_FROM = local.base.mail_from
   })
   secret_arns = local.base.secret_arns
 

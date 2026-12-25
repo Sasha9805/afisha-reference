@@ -194,6 +194,10 @@ export class Env {
   @IsNotEmpty()
   MAIL_FROM: string = 'Afisha <no-reply@example.com>';
 
+  // real letters through Amazon SES; it wins over MAIL_OUTBOX
+  @IsIn(['true', 'false'])
+  MAIL_SES: 'true' | 'false' = 'false';
+
   // a folder for letters; empty: letters go to the log
   @IsString()
   MAIL_OUTBOX: string = '';
