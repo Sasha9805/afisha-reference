@@ -23,6 +23,7 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: ${{ inputs.app }}
@@ -42,6 +43,7 @@ jobs:
 
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: ${{ inputs.app }}
@@ -70,6 +72,7 @@ jobs:
       matrix:
         node: ${{ fromJSON(inputs.node-versions) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: ${{ inputs.app }}
