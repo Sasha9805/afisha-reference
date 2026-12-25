@@ -36,11 +36,30 @@ jobs:
           cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
       - name: Lint
+        id: lint
         run: npm run lint
       - name: Types
+        id: types
         run: npm run typecheck
       - name: Unit tests
+        id: unit
         run: npm test
+      - name: Summary
+        if: always() # a red run needs it most
+        env:
+          LINT: ${{ steps.lint.outcome }}
+          TYPES: ${{ steps.types.outcome }}
+          UNIT: ${{ steps.unit.outcome }}
+        run: |
+          {
+            echo '### Checks of the API'
+            echo
+            echo '| Check | Result | Repeat at home, in `apps/api` |'
+            echo '|---|---|---|'
+            echo "| lint | $LINT | \`npm run lint\` |"
+            echo "| types | $TYPES | \`npm run typecheck\` |"
+            echo "| unit tests | $UNIT | \`npm test\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   e2e:
     runs-on: ubuntu-latest
