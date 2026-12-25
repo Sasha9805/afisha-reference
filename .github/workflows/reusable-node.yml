@@ -25,13 +25,15 @@ on:
         type: string
         default: --reporter=default --reporter=github-actions --reporter=json
 
-permissions:
-  contents: read
+# a called workflow cannot get more than the job that calls it has
+permissions: {}
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: ${{ inputs.app }}
@@ -56,6 +58,8 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: ${{ inputs.app }}
@@ -86,6 +90,8 @@ jobs:
         node: ${{ fromJSON(inputs.node-versions) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     env:
       REPORT: report-unit-node-${{ matrix.node }}-${{ github.run_attempt }}
     defaults:

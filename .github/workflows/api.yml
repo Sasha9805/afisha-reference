@@ -13,9 +13,8 @@ on:
       - 'deploy/**' # the smoke test of the image lies there
   pull_request: # without `paths`: `api-gate` must report in every pull request
 
-# the token of this run may only read the code
-permissions:
-  contents: read
+# the token can do nothing; every job names what it needs
+permissions: {}
 
 # a new push to the same pull request stops the old run. A run on main is not stopped,
 # but only one can wait behind it: the newest
@@ -62,6 +61,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.api == 'true'
     uses: ./.github/workflows/reusable-node.yml
+    permissions:
+      contents: read
     with:
       app: apps/api
       format: src test
@@ -72,6 +73,8 @@ jobs:
     if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     outputs:
       paths: ${{ steps.count.outputs.paths }}
     env:
@@ -97,6 +100,8 @@ jobs:
     needs: static # the long job starts only when the quick ones are green
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:17
@@ -146,6 +151,8 @@ jobs:
     if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:17
@@ -181,6 +188,8 @@ jobs:
     if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: .
@@ -230,6 +239,8 @@ jobs:
     needs: [changes, static, contract, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: .

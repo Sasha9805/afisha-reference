@@ -3,8 +3,8 @@ name: dependencies
 on:
   pull_request:
 
-permissions:
-  contents: read
+# the token can do nothing; every job names what it needs
+permissions: {}
 
 concurrency:
   group: dependencies-${{ github.ref }}
@@ -16,6 +16,8 @@ jobs:
   dependency-review:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,6 +36,8 @@ jobs:
         app: [apps/api, apps/web, apps/mobile]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:

@@ -5,8 +5,8 @@ on:
   push:
     tags: ['api-v*']
 
-permissions:
-  contents: read
+# the token can do nothing; every job names what it needs
+permissions: {}
 
 concurrency: # one release after another
   group: release-api

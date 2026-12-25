@@ -12,8 +12,8 @@ on:
       - '.github/actions/**'
   pull_request: # without `paths`: `web-gate` must report in every pull request
 
-permissions:
-  contents: read
+# the token can do nothing; every job names what it needs
+permissions: {}
 
 concurrency:
   # on main every run has its own group: a run that waits for an approval must not
@@ -54,6 +54,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.web == 'true'
     uses: ./.github/workflows/reusable-node.yml
+    permissions:
+      contents: read
     with:
       app: apps/web
       cache-types: false # the whole type check takes two seconds
@@ -64,6 +66,8 @@ jobs:
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -80,6 +84,8 @@ jobs:
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:

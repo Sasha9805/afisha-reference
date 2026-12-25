@@ -5,8 +5,8 @@ on:
   push:
     tags: ['mobile-v*']
 
-permissions:
-  contents: read
+# the token can do nothing; every job names what it needs
+permissions: {}
 
 concurrency: # one release after another
   group: release-mobile
@@ -20,6 +20,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
     environment: mobile-release # the key lives here; the environment can ask for an approval
     outputs:
       version: ${{ steps.version.outputs.version }}
