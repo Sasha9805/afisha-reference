@@ -26,3 +26,8 @@ output "task_network" {
     }
   })
 }
+
+output "db_address" {
+  description = "The name of the database. From the internet it leads to a private address, that is to nothing"
+  value       = aws_db_instance.main.address
+}

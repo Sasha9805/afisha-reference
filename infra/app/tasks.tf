@@ -3,8 +3,10 @@ locals {
   api_environment = {
     LOG_FORMAT = "json"
     LOG_LEVEL  = "log"
-    DB_USER    = "afisha"
-    DB_NAME    = "afisha"
+
+    DB_HOST = aws_db_instance.main.address
+    DB_USER = aws_db_instance.main.username
+    DB_NAME = aws_db_instance.main.db_name
 
     # the worker is another container
     WORKER_ENABLED = "false"

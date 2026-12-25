@@ -17,6 +17,7 @@ override_data {
         DB_PASSWORD = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/DB_PASSWORD"
         JWT_SECRET  = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/JWT_SECRET"
       }
+      secret_versions = { DB_PASSWORD = 1, JWT_SECRET = 1 }
     }
   }
 }
@@ -37,7 +38,7 @@ run "a_tag_in_place_of_a_digest_is_refused" {
 }
 
 run "the_container_is_the_same_as_in_compose" {
-  command = plan
+  command = apply # of a mock: nothing is created. The address of the database is known only after it
 
   assert {
     condition     = jsondecode(aws_ecs_task_definition.api.container_definitions)[0].image == "123456789012.dkr.ecr.eu-central-1.amazonaws.com/afisha-api@${var.image_digest}"
@@ -51,7 +52,7 @@ run "the_container_is_the_same_as_in_compose" {
 }
 
 run "a_task_has_a_way_to_the_registry" {
-  command = plan
+  command = apply
 
   assert {
     condition = jsondecode(output.task_network).awsvpcConfiguration == {
@@ -64,7 +65,7 @@ run "a_task_has_a_way_to_the_registry" {
 }
 
 run "a_secret_is_a_name_not_a_value" {
-  command = plan
+  command = apply
 
   assert {
     condition = alltrue([
@@ -83,7 +84,7 @@ run "a_secret_is_a_name_not_a_value" {
 }
 
 run "the_code_does_not_wear_the_role_that_reads_secrets" {
-  command = plan
+  command = apply
 
   assert {
     condition     = aws_ecs_task_definition.api.task_role_arn == "arn:aws:iam::123456789012:role/afisha-task" && aws_ecs_task_definition.api.execution_role_arn == "arn:aws:iam::123456789012:role/afisha-execution"

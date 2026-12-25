@@ -43,3 +43,8 @@ output "secret_arns" {
   description = "The variable of the container -> where its value lies. Names, not values"
   value       = { for name, secret in aws_ssm_parameter.secret : name => secret.arn }
 }
+
+output "secret_versions" {
+  description = "Tells `app` that a value has changed, without the value"
+  value       = { for name, secret in local.secrets : name => secret.version }
+}
