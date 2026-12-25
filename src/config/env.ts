@@ -1,3 +1,4 @@
+import type { Type as Class } from '@nestjs/common';
 import { plainToInstance, Type } from 'class-transformer';
 import {
   IsIn,
@@ -115,6 +116,20 @@ export class Env {
   @IsIn(['true', 'false'])
   WORKER_ENABLED: 'true' | 'false' = 'true';
 
+  // true: letters are sent by the application «notifier», not by this one
+  @IsIn(['true', 'false'])
+  NOTIFIER_ENABLED: 'true' | 'false' = 'false';
+
+  @IsString()
+  @IsNotEmpty()
+  NOTIFIER_HOST: string = '127.0.0.1';
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  NOTIFIER_PORT: number = 3001;
+
   @IsString()
   @IsNotEmpty()
   MAIL_FROM: string = 'Afisha <no-reply@example.com>';
@@ -131,8 +146,12 @@ export class Env {
   MAIL_DELAY_MS: number = 0;
 }
 
-export function validateEnv(raw: Record<string, unknown>): Env {
-  const env = plainToInstance(Env, raw);
+// the notifier has its own, shorter list: validateEnv(process.env, NotifierEnv)
+export function validateEnv<T extends object = Env>(
+  raw: Record<string, unknown>,
+  type = Env as Class<object> as Class<T>,
+): T {
+  const env = plainToInstance(type, raw);
   const errors = validateSync(env);
 
   if (errors.length > 0) {

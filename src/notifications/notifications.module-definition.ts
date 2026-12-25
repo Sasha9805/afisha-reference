@@ -1,6 +1,9 @@
 import { ConfigurableModuleBuilder } from '@nestjs/common';
 import type { NotificationsOptions } from './notifications.options.js';
 
+// the client of the application «notifier»
+export const NOTIFIER = Symbol('NOTIFIER');
+
 // makes the parent class with forRoot() and forRootAsync()
 export const {
   ConfigurableModuleClass,

@@ -26,6 +26,7 @@ import { dbConfig } from './config/db.config.js';
 import { validateEnv } from './config/env.js';
 import { httpConfig } from './config/http.config.js';
 import { mailConfig } from './config/mail.config.js';
+import { notifierConfig } from './config/notifier.config.js';
 import { redisConfig } from './config/redis.config.js';
 import { scheduleConfig } from './config/schedule.config.js';
 import { uploadsConfig } from './config/uploads.config.js';
@@ -48,6 +49,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
         dbConfig,
         redisConfig,
         mailConfig,
+        notifierConfig,
         scheduleConfig,
         uploadsConfig,
       ],

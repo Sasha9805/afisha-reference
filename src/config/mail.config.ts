@@ -7,6 +7,7 @@ export const mailConfig = registerAs('mail', () => {
     from: env.MAIL_FROM,
     outbox: env.MAIL_OUTBOX,
     delayMs: env.MAIL_DELAY_MS,
+    remote: env.NOTIFIER_ENABLED === 'true',
     worker: env.WORKER_ENABLED === 'true',
   };
 });
