@@ -1,0 +1,9 @@
+# everything is forbidden, then we open what the build needs.
+# A new file with secrets will not get into the image by accident
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!nest-cli.json
+!src
