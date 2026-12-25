@@ -21,7 +21,7 @@ describe('App (e2e)', () => {
       .get('/health')
       .expect(200);
 
-    expect(response.body).toMatchObject({ status: 'ok' });
+    expect(response.body).toMatchObject({ status: 'ok', database: 'up' });
   });
 
   it('/events (POST) rejects an unknown field', async () => {

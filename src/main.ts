@@ -3,13 +3,11 @@ import type { ConfigType } from '@nestjs/config';
 import { AppModule } from './app.module.js';
 import { AppLogger } from './common/app-logger.js';
 import { httpConfig } from './config/http.config.js';
-import { logConfig } from './config/log.config.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
-
-  const log = app.get<ConfigType<typeof logConfig>>(logConfig.KEY);
-  app.useLogger(new AppLogger({ json: log.json }));
+  // the logger is needed before DI exists: it must report a failed start too
+  const logger = new AppLogger({ json: process.env.LOG_FORMAT === 'json' });
+  const app = await NestFactory.create(AppModule, { logger });
 
   const http = app.get<ConfigType<typeof httpConfig>>(httpConfig.KEY);
   await app.listen(http.port, http.host);
