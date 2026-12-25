@@ -38,3 +38,4 @@ check:
 		$(TFLINT) --chdir=infra/$$stack; \
 		terraform -chdir=infra/$$stack test; \
 	done
+	set -e; for t in infra/scripts/tests/*.test.sh; do echo "== $$t"; bash $$t; done

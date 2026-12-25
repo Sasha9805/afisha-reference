@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# in place of AWS: writes down what it was asked, answers what the test has prepared
+printf '%s\n' "$*" >> "$FAKE_CALLS"
+case "$1 $2" in
+  'ecs run-task') printf '%b\n' "${FAKE_RUN:-arn:aws:ecs:eu-central-1:123456789012:task/afisha/abc123\tNone}" ;;
+  # only the first wait is long: after `stop-task` a task ends soon
+  'ecs wait') grep -q stop-task "$FAKE_CALLS" || sleep "${FAKE_WAIT:-0}" ;;
+  'ecs describe-tasks') printf '%b\n' "${FAKE_END:-0\tEssential container in task exited}" ;;
+  'logs tail') echo 'v26.15.0' ;;
+esac

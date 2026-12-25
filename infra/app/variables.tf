@@ -9,6 +9,16 @@ variable "state_bucket" {
   type        = string
 }
 
+variable "image_digest" {
+  description = "Which image runs: `sha256:...` from ECR. Not a tag: a digest is the image itself"
+  type        = string
+
+  validation {
+    condition     = can(regex("^sha256:[0-9a-f]{64}$", var.image_digest))
+    error_message = "A digest is expected: sha256: and 64 characters. A tag like `latest` is not accepted."
+  }
+}
+
 variable "offline" {
   description = "Plan without an AWS account: dummy keys, no questions to AWS"
   type        = bool

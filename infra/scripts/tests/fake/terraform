@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# in place of `terraform output -raw <name>`
+case "${*: -1}" in
+  task_network) echo '{"awsvpcConfiguration":{}}' ;;
+  *) echo "the-${*: -1}" ;;
+esac

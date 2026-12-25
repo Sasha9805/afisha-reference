@@ -5,8 +5,9 @@ The cloud of afisha, in Terraform.
 | Folder | What | State | Life |
 |---|---|---|---|
 | `bootstrap` | the bucket for the states of the others | a file on your computer | once |
-| `base` | what costs cents: the network, the budget, the registry of images; more later | `base/terraform.tfstate` in the bucket | stays |
+| `base` | what costs cents: the network, the budget, the registry of images, the log, the roles; more later | `base/terraform.tfstate` in the bucket | stays |
 | `app` | what costs by the hour | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
+| `scripts` | small commands around `aws`, with tests on a made-up `aws` | none | |
 | `modules/network` | our own module, `base` calls it | none: a module has no state | |
 
 Why the tasks will stand in public subnets and there is no NAT gateway: `docs/network-exit.md`. What a task and a service are: `docs/compose-to-ecs.md`.
@@ -54,6 +55,13 @@ REPO=$(terraform -chdir=infra/base output -raw api_repository_url)
 aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin "${REPO%/*}"
 docker buildx imagetools create --tag "$REPO:sha-<commit>" ghcr.io/<user>/afisha-api@sha256:<digest>
 docker buildx imagetools inspect "$REPO:sha-<commit>"     # the same digest
+```
+
+## One container, one time
+
+```bash
+infra/scripts/run-task.sh node --version     # start, wait, print the log, answer with the exit code of the container
+aws logs tail /afisha/prod --since 1h --follow --region eu-central-1
 ```
 
 ## Something was made by hand: how to take it over

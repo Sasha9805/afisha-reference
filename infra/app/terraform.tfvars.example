@@ -1,2 +1,5 @@
 # copy to terraform.tfvars: Terraform reads that name by itself, git does not take it
 state_bucket = "afisha-tfstate-k7example"
+
+# what `docker buildx imagetools inspect` prints for the image in ECR
+image_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"

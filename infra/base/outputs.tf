@@ -23,3 +23,13 @@ output "api_repository_url" {
   description = "Where the image of the API lies: <account>.dkr.ecr.<region>.amazonaws.com/afisha-api"
   value       = aws_ecr_repository.api.repository_url
 }
+
+output "log_group" {
+  description = "Where every container writes"
+  value       = aws_cloudwatch_log_group.prod.name
+}
+
+output "execution_role_arn" {
+  description = "ECS starts a task with it"
+  value       = aws_iam_role.execution.arn
+}
