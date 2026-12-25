@@ -6,6 +6,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import { And, LessThanOrEqual, MoreThan, Repository } from 'typeorm';
 import { Clock } from '../common/clock.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
@@ -17,83 +19,83 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class EventsService {
-  private readonly events: Event[] = [];
-  private nextId = 1;
-
   constructor(
+    @InjectRepository(Event)
+    private readonly events: Repository<Event>,
     private readonly clock: Clock,
     @Inject(eventsConfig.KEY)
     private readonly config: ConfigType<typeof eventsConfig>,
   ) {}
 
-  create(dto: CreateEventDto): Event {
+  async create(dto: CreateEventDto): Promise<Event> {
     this.checkCapacity(dto.capacity);
     this.checkStartsAt(dto.startsAt);
-    const event = Object.assign(new Event(), dto, {
-      id: this.nextId++,
-      status: 'draft' as const,
-      createdAt: this.clock.now(),
-    });
-    this.events.push(event);
-    return event;
+    const event = this.events.create(dto);
+    event.status = 'draft';
+    event.createdAt = this.clock.now();
+    return this.events.save(event);
   }
 
-  findAll(query: ListEventsQuery): Event[] {
+  async findAll(query: ListEventsQuery): Promise<Event[]> {
     const { status, limit } = query;
-    const found = status
-      ? this.events.filter((event) => event.status === status)
-      : this.events;
-    return found.slice(0, limit);
+    return this.events.find({
+      where: status ? { status } : {},
+      order: { id: 'ASC' },
+      take: limit,
+    });
   }
 
-  findUpcoming(days: number): Event[] {
+  async findUpcoming(days: number): Promise<Event[]> {
     const now = this.clock.now();
     const until = new Date(now.getTime() + days * DAY_MS);
-    return this.events
-      .filter(
-        ({ status, startsAt }) =>
-          status === 'published' && startsAt > now && startsAt <= until,
-      )
-      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    return this.events.find({
+      where: {
+        status: 'published',
+        startsAt: And(MoreThan(now), LessThanOrEqual(until)),
+      },
+      order: { startsAt: 'ASC' },
+    });
   }
 
-  findOne(id: number): Event {
-    const event = this.events.find((event) => event.id === id);
-    if (!event) {
-      throw new NotFoundException(`Event ${id} not found`, {
-        errorCode: 'EVENT_NOT_FOUND',
-      });
-    }
+  async findOne(id: number): Promise<Event> {
+    const event = await this.events.findOneBy({ id });
+    if (!event) throw this.notFound(id);
     return event;
   }
 
-  update(id: number, dto: UpdateEventDto): Event {
-    const event = this.findOne(id);
+  async update(id: number, dto: UpdateEventDto): Promise<Event> {
+    const event = await this.findOne(id);
     if (dto.capacity !== undefined) this.checkCapacity(dto.capacity);
-    return Object.assign(event, dto);
+    return this.events.save(Object.assign(event, dto));
   }
 
-  reschedule(id: number, startsAt: Date): Event {
-    const event = this.findOne(id);
+  async reschedule(id: number, startsAt: Date): Promise<Event> {
+    const event = await this.findOne(id);
     this.checkStartsAt(startsAt);
     event.startsAt = startsAt;
-    return event;
+    return this.events.save(event);
   }
 
-  publish(id: number): Event {
-    const event = this.findOne(id);
+  async publish(id: number): Promise<Event> {
+    const event = await this.findOne(id);
     if (event.status !== 'draft') {
       throw new ConflictException(`Event ${id} is already ${event.status}`, {
         errorCode: 'EVENT_NOT_DRAFT',
       });
     }
     event.status = 'published';
-    return event;
+    return this.events.save(event);
   }
 
-  remove(id: number): void {
-    const event = this.findOne(id);
-    this.events.splice(this.events.indexOf(event), 1);
+  async remove(id: number): Promise<void> {
+    const { affected } = await this.events.delete({ id });
+    if (!affected) throw this.notFound(id);
+  }
+
+  private notFound(id: number): NotFoundException {
+    return new NotFoundException(`Event ${id} not found`, {
+      errorCode: 'EVENT_NOT_FOUND',
+    });
   }
 
   private checkCapacity(capacity: number): void {

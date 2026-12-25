@@ -51,6 +51,10 @@ export class Env {
   @IsString()
   @IsNotEmpty()
   DB_NAME: string;
+
+  // a string, not a boolean: Boolean('false') is true
+  @IsIn(['true', 'false'])
+  DB_LOG_SQL: 'true' | 'false' = 'false';
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

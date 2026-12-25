@@ -9,5 +9,6 @@ export const dbConfig = registerAs('db', () => {
     username: env.DB_USER,
     password: env.DB_PASSWORD,
     database: env.DB_NAME,
+    logging: env.DB_LOG_SQL === 'true',
   };
 });

@@ -17,6 +17,7 @@ import {
 import type { Response } from 'express';
 import { ListInterceptor } from '../common/list.interceptor.js';
 import { NotEmptyBodyPipe } from '../common/not-empty-body.pipe.js';
+import { ParseIdPipe } from '../common/parse-id.pipe.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
 import { RescheduleEventDto } from './dto/reschedule-event.dto.js';
@@ -28,11 +29,11 @@ export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 
   @Post()
-  create(
+  async create(
     @Body() createEventDto: CreateEventDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const event = this.eventsService.create(createEventDto);
+    const event = await this.eventsService.create(createEventDto);
     response.location(`/events/${event.id}`);
     return event;
   }
@@ -53,13 +54,13 @@ export class EventsController {
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(@Param('id', ParseIdPipe) id: number) {
     return this.eventsService.findOne(id);
   }
 
   @Patch(':id')
   update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseIdPipe) id: number,
     @Body(NotEmptyBodyPipe) updateEventDto: UpdateEventDto,
   ) {
     return this.eventsService.update(id, updateEventDto);
@@ -67,7 +68,7 @@ export class EventsController {
 
   @Patch(':id/schedule')
   reschedule(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseIdPipe) id: number,
     @Body() rescheduleEventDto: RescheduleEventDto,
   ) {
     return this.eventsService.reschedule(id, rescheduleEventDto.startsAt);
@@ -75,13 +76,13 @@ export class EventsController {
 
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
-  publish(@Param('id', ParseIntPipe) id: number) {
+  publish(@Param('id', ParseIdPipe) id: number) {
     return this.eventsService.publish(id);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIntPipe) id: number) {
+  remove(@Param('id', ParseIdPipe) id: number) {
     return this.eventsService.remove(id);
   }
 }

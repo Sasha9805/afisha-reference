@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { cleanDatabase } from './support/clean-database.js';
 
 describe('App (e2e)', () => {
   let app: INestApplication<App>;
@@ -14,6 +15,7 @@ describe('App (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    await cleanDatabase(app);
   });
 
   it('/health (GET)', async () => {

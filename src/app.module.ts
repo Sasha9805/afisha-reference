@@ -34,7 +34,8 @@ import { EventsModule } from './events/events.module.js';
         type: 'postgres',
         ...db,
         autoLoadEntities: true,
-        synchronize: false,
+        // only until db-03: TypeORM creates and changes the tables by itself
+        synchronize: true,
       }),
     }),
     HealthModule,
