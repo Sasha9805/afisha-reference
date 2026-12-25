@@ -25,6 +25,17 @@ variable "db_snapshot" {
   default     = null
 }
 
+variable "cors_origins" {
+  description = "Web pages that may call the API, like https://afisha.example. A native app needs nothing here"
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for o in var.cors_origins : can(regex("^https?://[^/*]+$", o))])
+    error_message = "An origin is `https://name` or `http://localhost:8081`: no path, no slash at the end, no star."
+  }
+}
+
 variable "shell" {
   description = "true: `aws ecs execute-command` works for the API. For an evening, not for ever"
   type        = bool

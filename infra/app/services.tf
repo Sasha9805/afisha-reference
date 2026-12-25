@@ -26,7 +26,10 @@ module "api" {
   name  = "api"
   image = local.image
   environment = merge(local.environment, {
-    TRUST_PROXY = "1" # the load balancer: the address of a person is in X-Forwarded-For
+    # CloudFront and the load balancer: both add an address to the end of X-Forwarded-For.
+    # The one of the person is the second from the end; everything before it the person could write
+    TRUST_PROXY  = "2"
+    CORS_ORIGINS = join(",", var.cors_origins)
 
     # letters and the schedule are the work of the worker
     WORKER_ENABLED = "false"

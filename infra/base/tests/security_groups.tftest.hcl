@@ -30,31 +30,6 @@ run "no_port_is_open_to_an_address" {
   }
 }
 
-run "my_address_opens_only_the_load_balancer" {
-  command = plan
-
-  variables {
-    my_ip = "203.0.113.7"
-  }
-
-  assert {
-    condition = {
-      for key, rule in aws_vpc_security_group_ingress_rule.this : key => [rule.cidr_ipv4, rule.from_port] if rule.cidr_ipv4 != null
-    } == { alb_from_me = ["203.0.113.7/32", 80] }
-    error_message = "One address may knock at port 80 of the load balancer, nothing more."
-  }
-}
-
-run "the_whole_internet_is_not_my_address" {
-  command = plan
-
-  variables {
-    my_ip = "0.0.0.0/0"
-  }
-
-  expect_failures = [var.my_ip]
-}
-
 # `apply` of a mock creates nothing; the made-up ids show who is named in which rule
 run "the_chain_is_cloudfront_alb_api_data" {
   command = apply

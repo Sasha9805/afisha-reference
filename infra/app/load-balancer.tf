@@ -35,7 +35,7 @@ resource "aws_lb_target_group" "api" {
 
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.main.arn
-  protocol          = "HTTP" # HTTPS needs a certificate, a certificate needs a domain
+  protocol          = "HTTP" # HTTPS is made by CloudFront, see edge.tf
   port              = 80
 
   default_action {

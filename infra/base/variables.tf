@@ -14,17 +14,6 @@ variable "alert_email" {
   }
 }
 
-variable "my_ip" {
-  description = "Your own address, to look at the load balancer before there is CloudFront: curl https://checkip.amazonaws.com"
-  type        = string
-  default     = null
-
-  validation {
-    condition     = var.my_ip == null || can(cidrhost("${var.my_ip}/32", 0))
-    error_message = "One IPv4 address without a mask is expected, like 203.0.113.7."
-  }
-}
-
 variable "offline" {
   description = "Plan without an AWS account: dummy keys, no questions to AWS"
   type        = bool

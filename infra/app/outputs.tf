@@ -11,7 +11,7 @@ output "api_task" {
 
 output "api_url" {
   description = "The address of the API"
-  value       = "http://${aws_lb.main.dns_name}"
+  value       = "https://${aws_cloudfront_distribution.api.domain_name}"
 }
 
 output "log_group" {
