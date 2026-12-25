@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
@@ -47,6 +48,34 @@ describe('Auth (e2e)', () => {
       email: 'ANN@example.com',
     }).expect(409);
     expect(body).toMatchObject({ errorCode: 'EMAIL_TAKEN' });
+  });
+
+  it('gives a token for the right password', async () => {
+    await registerUser(app, 'Ann');
+    const { body } = await post('/auth/login', {
+      email: 'Ann@example.com',
+      password: PASSWORD,
+    }).expect(200);
+    expect(body).toEqual({ accessToken: expect.any(String), expiresIn: 900 });
+
+    const payload = app.get(JwtService).decode(body.accessToken);
+    expect(Object.keys(payload)).toEqual(['sub', 'role', 'iat', 'exp']);
+    expect(payload).toMatchObject({ sub: 1, role: 'user' });
+    expect(payload.exp - payload.iat).toBe(900);
+  });
+
+  it('answers the same for a wrong password and an unknown e-mail', async () => {
+    await registerUser(app, 'Ann');
+    for (const email of ['ann@example.com', 'nobody@example.com']) {
+      const { body } = await post('/auth/login', {
+        email,
+        password: 'wrong password',
+      }).expect(401);
+      expect(body).toMatchObject({
+        errorCode: 'WRONG_CREDENTIALS',
+        message: 'Wrong e-mail or password',
+      });
+    }
   });
 
   it('does not let a user choose a role', async () => {

@@ -54,6 +54,15 @@ export class UsersService {
     return user;
   }
 
+  // the only query that reads the hash
+  findForLogin(email: string): Promise<User | null> {
+    return this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email })
+      .getOne();
+  }
+
   private notFound(id: number): NotFoundException {
     return new NotFoundException(`User ${id} not found`, {
       errorCode: 'USER_NOT_FOUND',

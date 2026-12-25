@@ -6,8 +6,12 @@ import {
   IsString,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from 'class-validator';
+
+// an error message must never show the value of these
+const SECRETS = ['DB_PASSWORD', 'JWT_SECRET'];
 
 export class Env {
   @IsIn(['development', 'test', 'production'])
@@ -55,6 +59,18 @@ export class Env {
   // a string, not a boolean: Boolean('false') is true
   @IsIn(['true', 'false'])
   DB_LOG_SQL: 'true' | 'false' = 'false';
+
+  // signs the access tokens; HS256 wants at least 32 bytes
+  @IsString()
+  @MinLength(32)
+  JWT_SECRET: string;
+
+  // seconds
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(3600)
+  ACCESS_TOKEN_TTL: number = 900;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {
@@ -64,7 +80,8 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   if (errors.length > 0) {
     const lines = errors.map(({ property, value, constraints = {} }) => {
       const reasons = Object.values(constraints).join('; ');
-      return `  ${property}=${String(value)} - ${reasons}`;
+      const shown = SECRETS.includes(property) ? '' : `=${String(value)}`;
+      return `  ${property}${shown} - ${reasons}`;
     });
     throw new Error(`Wrong environment variables:\n${lines.join('\n')}`);
   }
