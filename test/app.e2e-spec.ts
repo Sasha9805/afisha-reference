@@ -3,6 +3,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { Event } from './../src/events/entities/event.entity.js';
+import { Mailer } from '../src/notifications/mailer.js';
 import { createTestApp } from './support/create-app.js';
 import { createUser, type TestUser } from './support/users.js';
 
@@ -240,6 +241,20 @@ describe('App (e2e)', () => {
 
       const { body } = await request(server).get('/events/1/seats').expect(200);
       expect(body).toEqual({ capacity: 1, taken: 1, free: 0 });
+    });
+
+    it('sends a letter to the guest', async () => {
+      const send = vi.spyOn(app.get(Mailer), 'send');
+      await request(app.getHttpServer())
+        .post('/events/1/publish')
+        .set('Authorization', ann.bearer)
+        .expect(200);
+      await register(people[1]).expect(201);
+      expect(send).toHaveBeenCalledExactlyOnceWith({
+        to: 'guest-2@example.com',
+        subject: 'You are on the list: One seat only',
+        text: expect.stringContaining('Hello, Guest-2!'),
+      });
     });
 
     it('explains a refusal with a code', async () => {

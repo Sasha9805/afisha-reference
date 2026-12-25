@@ -10,6 +10,8 @@ import { Clock } from '../common/clock.js';
 import { violatedConstraint } from '../db/violated-constraint.js';
 import { Event } from '../events/entities/event.entity.js';
 import { EventsService } from '../events/events.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import type { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { Registration, UQ_USER_EVENT } from './entities/registration.entity.js';
 
@@ -21,6 +23,7 @@ export class RegistrationsService {
     private readonly registrations: Repository<Registration>,
     private readonly users: UsersService,
     private readonly events: EventsService,
+    private readonly notifications: NotificationsService,
     private readonly clock: Clock,
   ) {}
 
@@ -30,6 +33,12 @@ export class RegistrationsService {
   ): Promise<Registration> {
     await this.events.findOne(eventId, { id, role }); // a draft of others is 404
     const user = await this.users.findOne(id);
+    const registration = await this.takeSeat(eventId, user);
+    await this.notifications.registrationCreated(registration.id);
+    return registration;
+  }
+
+  private async takeSeat(eventId: number, user: User): Promise<Registration> {
     try {
       return await this.dataSource.transaction(async (manager) => {
         const event = await this.lockEvent(manager, eventId);

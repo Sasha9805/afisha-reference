@@ -19,11 +19,13 @@ import { TimeoutInterceptor } from './common/timeout.interceptor.js';
 import { dbConfig } from './config/db.config.js';
 import { validateEnv } from './config/env.js';
 import { httpConfig } from './config/http.config.js';
+import { mailConfig } from './config/mail.config.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
 import { UsersModule } from './users/users.module.js';
 import { RegistrationsModule } from './registrations/registrations.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 
 @Module({
   imports: [
@@ -31,7 +33,7 @@ import { AuthModule } from './auth/auth.module.js';
       isGlobal: true,
       cache: true,
       envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
-      load: [httpConfig, dbConfig],
+      load: [httpConfig, dbConfig, mailConfig],
       validate: validateEnv,
     }),
     TypeOrmModule.forRootAsync({
@@ -44,6 +46,11 @@ import { AuthModule } from './auth/auth.module.js';
       }),
     }),
     ThrottlerModule.forRoot(throttling),
+    NotificationsModule.forRootAsync({
+      isGlobal: true,
+      inject: [mailConfig.KEY],
+      useFactory: (mail: ConfigType<typeof mailConfig>) => mail,
+    }),
     HealthModule,
     EventsModule,
     UsersModule,

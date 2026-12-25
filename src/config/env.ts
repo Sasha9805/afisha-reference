@@ -81,6 +81,21 @@ export class Env {
   @Min(1)
   @Max(365)
   REFRESH_TOKEN_TTL_DAYS: number = 30;
+
+  @IsString()
+  @IsNotEmpty()
+  MAIL_FROM: string = 'Afisha <no-reply@example.com>';
+
+  // a folder for letters; empty: letters go to the log
+  @IsString()
+  MAIL_OUTBOX: string = '';
+
+  // pretend that the mail server is slow
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(60_000)
+  MAIL_DELAY_MS: number = 0;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {
