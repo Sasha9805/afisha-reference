@@ -1,13 +1,59 @@
 version: 2
+
+# Every Monday, one pull request for a whole group. `patch` is merged by itself when the
+# checks are green (dependabot-merge.yml), `minor` waits for a person, a new major version
+# is in no group and comes alone.
+# cooldown: a stolen version is usually found in days, a week of waiting costs nothing.
+# It does not hold back security updates
 updates:
+  - package-ecosystem: npm
+    directory: /apps/api
+    schedule: { interval: weekly, day: monday, time: '05:23', timezone: Europe/Kyiv }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: deps }
+    groups:
+      api-patch: { update-types: [patch] }
+      api-minor: { update-types: [minor] }
+
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule: { interval: weekly, day: monday, time: '05:23', timezone: Europe/Kyiv }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: deps }
+    groups:
+      web-patch: { update-types: [patch] }
+      web-minor: { update-types: [minor] }
+
+  # React Native says which versions of its packages go together: a small step here is not small
+  - package-ecosystem: npm
+    directory: /apps/mobile
+    schedule: { interval: weekly, day: monday, time: '05:23', timezone: Europe/Kyiv }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: deps }
+    groups:
+      mobile: { update-types: [minor, patch] }
+
+  - package-ecosystem: gradle
+    directory: /apps/mobile/android
+    schedule: { interval: weekly, day: monday, time: '05:23', timezone: Europe/Kyiv }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: deps }
+
+  # the line FROM of the Dockerfile. A new Node must go to .nvmrc in the same pull request by hand
+  - package-ecosystem: docker
+    directory: /apps/api
+    schedule: { interval: weekly, day: monday, time: '05:23', timezone: Europe/Kyiv }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: deps }
+
   # an action is pinned to a commit and never changes by itself: Dependabot brings the new
   # commit and the new version in the comment
   - package-ecosystem: github-actions
     directories: # `/` is .github/workflows and nothing deeper
       - /
       - /.github/actions/*
-    schedule:
-      interval: weekly
-    # a stolen version is usually found in days: a week of waiting costs nothing
-    cooldown:
-      default-days: 7
+    schedule: { interval: weekly, day: monday, time: '05:23', timezone: Europe/Kyiv }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: deps }
+    groups:
+      actions: { update-types: [minor, patch] }

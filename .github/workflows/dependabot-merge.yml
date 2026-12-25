@@ -1,0 +1,30 @@
+name: dependabot-merge
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-merge-${{ github.ref }}
+
+jobs:
+  # presses «merge when green» on small updates of npm packages. It checks nothing itself:
+  # the branch rule waits for its required checks. Without a rule this would merge at once
+  small-updates:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' # the author, not who pushed last
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to merge
+      pull-requests: write # to switch auto-merge on
+    steps:
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        id: update
+      # for a group this is the largest step in it. An update of an action is always for a person
+      - if: steps.update.outputs.package-ecosystem == 'npm_and_yarn' && steps.update.outputs.update-type == 'version-update:semver-patch'
+        name: Merge when the required checks are green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --rebase "$PR"

@@ -12,14 +12,21 @@ on:
       - '.github/scripts/**'
       - 'deploy/**' # the smoke test of the image lies there
   pull_request: # without `paths`: `api-gate` must report in every pull request
+  # at night (UTC) everything is checked again: a new postgres:17, a new runner, a date in a test
+  # can break us without a commit. Not at 00: then everybody starts
+  schedule:
+    - cron: '17 2 * * *'
+  # by hand, after a merge made by a bot: GitHub starts no run on main for it, so there is no image
+  workflow_dispatch:
 
 # the token can do nothing; every job names what it needs
 permissions: {}
 
 # a new push to the same pull request stops the old run. A run on main is not stopped,
-# but only one can wait behind it: the newest
+# but only one can wait behind it: the newest. The night has its own queue: it must not
+# push out a run that is going to publish
 concurrency:
-  group: api-${{ github.ref }}
+  group: api-${{ github.event_name == 'schedule' && 'night' || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # for `run` only: paths in `uses` steps start from the root of the repository
@@ -36,7 +43,7 @@ jobs:
       contents: read
       pull-requests: read # the list of changed files of a pull request
     outputs:
-      api: ${{ steps.filter.outputs.api }}
+      api: ${{ steps.filter.outputs.api || 'true' }} # nothing to compare with: do everything
       contract: ${{ steps.filter.outputs.contract }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,6 +51,7 @@ jobs:
           persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         with:
           filters: |
             api:
@@ -223,10 +231,10 @@ jobs:
           deploy/smoke.sh afisha-api:ci | tee smoke.txt
           { echo '### Smoke test'; echo '```'; cat smoke.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: The image as a file, for the job `publish`
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
         run: docker save --output image.tar afisha-api:ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
         with:
           name: api-image
           path: image.tar
@@ -291,10 +299,11 @@ jobs:
             fi
           done
 
-  # what lies in the registry was checked: only main, only after the gate, no second build
+  # what lies in the registry was checked: only main, only after the gate, no second build.
+  # Not at night: `sha-...` of an old commit would get a second image
   publish:
     needs: [changes, api-gate]
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.api == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

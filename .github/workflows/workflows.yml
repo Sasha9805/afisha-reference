@@ -3,6 +3,8 @@ name: workflows
 # the pipeline checks itself
 on:
   pull_request: # without `paths`: it is quick, and a required check must always report
+  schedule:
+    - cron: '47 2 * * *'
 
 permissions: {}
 
@@ -41,3 +43,10 @@ jobs:
       - name: Can it be abused?
         # strict: a file that cannot be read is an error, not a warning
         run: zizmor --offline --no-progress --strict-collection .github
+      # this asks GitHub, and the answer changes without our commit: at night, not in a pull request.
+      # Dependabot sends no warnings about actions pinned to a commit
+      - name: Has anybody found a hole in our actions?
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --no-progress --strict-collection .github
