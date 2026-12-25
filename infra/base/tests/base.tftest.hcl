@@ -33,3 +33,17 @@ run "the_budget_warns_before_the_limit" {
     error_message = "A letter at 100% comes when the money is already spent."
   }
 }
+
+run "the_budget_does_not_count_credits" {
+  command = plan
+
+  plan_options {
+    target = [aws_budgets_budget.monthly]
+  }
+
+  # with them the budget shows $0 and keeps silent while the credits melt
+  assert {
+    condition     = toset(one(one(one(aws_budgets_budget.monthly.filter_expression).not).dimensions).values) == toset(["Credit", "Refund"])
+    error_message = "The budget subtracts the credits: it would say $0 until the last one is spent."
+  }
+}

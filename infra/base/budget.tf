@@ -17,6 +17,18 @@ resource "aws_budgets_budget" "monthly" {
   limit_amount = "10"
   limit_unit   = "USD"
 
+  # credits and refunds are not subtracted: the budget sees the real spending
+  metrics = ["UnblendedCost"]
+
+  filter_expression {
+    not {
+      dimensions {
+        key    = "RECORD_TYPE"
+        values = ["Credit", "Refund"]
+      }
+    }
+  }
+
   # the same block for every line of the map
   dynamic "notification" {
     for_each = local.budget_alerts

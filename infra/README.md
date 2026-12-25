@@ -19,8 +19,9 @@ Why the tasks will stand in public subnets and there is no NAT gateway: `docs/ne
 The AWS provider is 800 MB, and every folder wants its own copy. One copy for all of them:
 
 ```bash
-mkdir -p ~/.terraform.d/plugin-cache
-echo 'plugin_cache_dir = "$HOME/.terraform.d/plugin-cache"' >> ~/.terraformrc
+mkdir -p ~/course-build/aws-tools/plugin-cache
+echo 'export TF_PLUGIN_CACHE_DIR="$HOME/course-build/aws-tools/plugin-cache"' >> ~/.bashrc
+source ~/.bashrc
 ```
 
 ## Once in an account
