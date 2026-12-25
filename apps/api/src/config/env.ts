@@ -5,9 +5,11 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  Matches,
   Max,
   Min,
   MinLength,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 import { NOTIFIER_TRANSPORTS } from '../notifier/notifier.transport.js';
@@ -145,6 +147,15 @@ export class Env {
   @IsString()
   @IsNotEmpty()
   UPLOADS_DIR: string = 'var/uploads';
+
+  // a bucket of S3 for the covers; empty: they lie in UPLOADS_DIR
+  @IsString()
+  COVERS_BUCKET: string = '';
+
+  // who gives the covers of the bucket to people: https://name, no slash at the end
+  @ValidateIf((env: Env) => env.COVERS_BUCKET !== '')
+  @Matches(/^https?:\/\/[^/]+$/)
+  COVERS_URL: string = '';
 
   // the pages /docs and /openapi.json
   @IsIn(['true', 'false'])

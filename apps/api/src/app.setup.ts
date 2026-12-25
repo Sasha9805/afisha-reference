@@ -2,6 +2,7 @@ import { type INestApplication, VersioningType } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import helmet from 'helmet';
 import { httpConfig } from './config/http.config.js';
 import { uploadsConfig } from './config/uploads.config.js';
@@ -49,18 +50,35 @@ export function setupApp(app: NestExpressApplication): void {
     });
   }
 
-  // ordinary files, past the guards and interceptors: a cover is not a secret.
-  // A new cover has a new name, so a client may keep the old one forever
-  const { coversDir } = app.get<ConfigType<typeof uploadsConfig>>(
-    uploadsConfig.KEY,
-  );
+  serveCovers(app);
+}
+
+// ordinary files, past the guards and interceptors: a cover is not a secret
+function serveCovers(app: NestExpressApplication): void {
+  const { bucket, coversDir, coversUrl } = app.get<
+    ConfigType<typeof uploadsConfig>
+  >(uploadsConfig.KEY);
+  // helmet forbids pages of other origins to show our pictures
+  const forEverybody = (response: Response) =>
+    response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+
+  // The files are in S3. `coverUrl` in our answers stays /covers/...: the installed apps know
+  // this form. We only say where to go, the picture itself does not pass through us
+  if (bucket) {
+    app.use('/covers', (request: Request, response: Response) => {
+      forEverybody(response);
+      response.setHeader('Cache-Control', 'public, max-age=86400');
+      response.redirect(`${coversUrl}/covers${request.path}`);
+    });
+    return;
+  }
+
+  // a new cover has a new name, so a client may keep the old one forever
   app.useStaticAssets(coversDir, {
     prefix: '/covers/',
     index: false,
     immutable: true,
     maxAge: '365d',
-    // helmet forbids pages of other origins to show our pictures
-    setHeaders: (response) =>
-      response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
+    setHeaders: forEverybody,
   });
 }

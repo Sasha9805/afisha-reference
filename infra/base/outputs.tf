@@ -68,3 +68,8 @@ output "web_url" {
   description = "The address of the web page. It lives as long as `base`; the address of the API is new after every `make up`"
   value       = "https://${aws_cloudfront_distribution.web.domain_name}"
 }
+
+output "covers_bucket" {
+  description = "Where the API puts the covers"
+  value       = aws_s3_bucket.covers.bucket
+}

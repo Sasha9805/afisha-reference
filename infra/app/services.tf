@@ -7,6 +7,9 @@ locals {
     LOG_FORMAT = "json"
     LOG_LEVEL  = "log"
 
+    # the SDK of AWS does not guess it. The keys it takes from the role of the task by itself
+    AWS_REGION = var.region
+
     DB_HOST = aws_db_instance.main.address
     DB_USER = aws_db_instance.main.username
     DB_NAME = aws_db_instance.main.db_name
@@ -32,6 +35,10 @@ module "api" {
 
     # our own page and those that somebody has named
     CORS_ORIGINS = join(",", concat([local.base.web_url], var.cors_origins))
+
+    # the disk of a task dies with the task. People take the covers from CloudFront, past the API
+    COVERS_BUCKET = local.base.covers_bucket
+    COVERS_URL    = local.base.web_url
 
     # letters and the schedule are the work of the worker
     WORKER_ENABLED = "false"

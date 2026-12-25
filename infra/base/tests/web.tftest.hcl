@@ -43,7 +43,7 @@ run "only_our_distribution_reads_it" {
 
   # without a signature S3 answers 403 to CloudFront too
   assert {
-    condition     = one(aws_cloudfront_distribution.web.origin).origin_access_control_id == aws_cloudfront_origin_access_control.s3.id && aws_cloudfront_origin_access_control.s3.signing_behavior == "always"
+    condition     = alltrue([for o in aws_cloudfront_distribution.web.origin : o.origin_access_control_id == aws_cloudfront_origin_access_control.s3.id]) && aws_cloudfront_origin_access_control.s3.signing_behavior == "always"
     error_message = "CloudFront does not sign its requests to S3."
   }
 }

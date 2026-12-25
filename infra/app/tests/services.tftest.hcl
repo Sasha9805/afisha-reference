@@ -133,3 +133,17 @@ run "make_up_does_not_undo_a_deploy" {
     error_message = "Terraform is going to move the service to another revision."
   }
 }
+
+# without both the covers would lie on the disk of the task and die with it
+run "covers_go_to_the_bucket" {
+  command = apply
+
+  assert {
+    condition = length(setintersection(toset(module.api.task.container.environment), toset([
+      { name = "COVERS_BUCKET", value = "afisha-covers-k7example" },
+      { name = "COVERS_URL", value = "https://d111web.cloudfront.net" },
+      { name = "AWS_REGION", value = "eu-central-1" },
+    ]))) == 3
+    error_message = "The API does not know where the covers live."
+  }
+}

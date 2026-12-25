@@ -72,8 +72,8 @@ resource "aws_iam_role_policy" "execution_secrets" {
   })
 }
 
-# The task role: our CODE puts it on. It can do nothing yet: the code asks AWS for nothing.
-# Files in S3 and letters through SES will be added here, never to the execution role
+# The task role: our CODE puts it on. Every right lies next to the thing that it opens: see covers.tf.
+# Never add them to the execution role: the code does not see that one
 resource "aws_iam_role" "task" {
   name               = "afisha-task"
   assume_role_policy = local.trust_ecs_tasks

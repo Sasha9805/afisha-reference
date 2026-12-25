@@ -30,4 +30,13 @@ describe('validateEnv in production', () => {
       validateEnv({ ...example, NODE_ENV: 'development' }),
     ).not.toThrow();
   });
+
+  it('wants an address for the covers only together with a bucket', () => {
+    const bucket = { ...good, COVERS_BUCKET: 'covers' };
+    expect(() => validateEnv(bucket)).toThrow('COVERS_URL');
+    expect(() =>
+      validateEnv({ ...bucket, COVERS_URL: 'https://web.example.com/' }),
+    ).toThrow('COVERS_URL');
+    validateEnv({ ...bucket, COVERS_URL: 'https://web.example.com' });
+  });
 });

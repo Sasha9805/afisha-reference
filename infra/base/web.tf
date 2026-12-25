@@ -71,6 +71,25 @@ resource "aws_cloudfront_distribution" "web" {
     origin_access_control_id = aws_cloudfront_origin_access_control.s3.id
   }
 
+  origin {
+    origin_id                = "covers"
+    domain_name              = aws_s3_bucket.covers.bucket_regional_domain_name
+    origin_access_control_id = aws_cloudfront_origin_access_control.s3.id
+  }
+
+  # /covers/x.png is the file covers/x.png of the other bucket. No function here:
+  # a lost picture must be an error, not a page
+  ordered_cache_behavior {
+    path_pattern           = "/covers/*"
+    target_origin_id       = "covers"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+
+    cache_policy_id            = local.caching_optimized
+    response_headers_policy_id = local.security_headers
+  }
+
   default_cache_behavior {
     target_origin_id       = "web"
     viewer_protocol_policy = "redirect-to-https" # a person may type the address without https
