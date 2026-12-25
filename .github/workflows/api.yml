@@ -7,11 +7,7 @@ on:
       - 'apps/api/**'
       - '.nvmrc'
       - '.github/workflows/api.yml'
-  pull_request:
-    paths:
-      - 'apps/api/**'
-      - '.nvmrc'
-      - '.github/workflows/api.yml'
+  pull_request: # without `paths`: `gate` must report in every pull request
 
 # the token of this run may only read the code
 permissions:
@@ -101,3 +97,25 @@ jobs:
       - run: npm ci
       - name: Everything, with PostgreSQL and Redis
         run: npm run check
+
+  # the only required check of the branch rule. It always runs and always answers
+  gate:
+    if: always()
+    needs: [check, e2e]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: . # nothing is checked out here, there is no apps/api
+    steps:
+      - name: Every job before this one is green
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$NEEDS"
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "::error::not every job is green: $RESULTS"
+              exit 1
+            fi
+          done
