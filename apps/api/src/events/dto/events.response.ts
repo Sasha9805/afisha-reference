@@ -12,7 +12,6 @@ export class EventSummary extends PickType(Event, [
   'capacity',
   'status',
   'createdAt',
-  'updatedAt',
   'coverUrl',
 ] as const) {}
 
