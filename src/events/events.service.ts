@@ -1,12 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { Clock } from '../common/clock.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
+import { EVENTS_LIMITS, type EventsLimits } from './events.constants.js';
 
 @Injectable()
 export class EventsService {
   private readonly events: Event[] = [];
   private nextId = 1;
+
+  constructor(
+    private readonly clock: Clock,
+    @Inject(EVENTS_LIMITS) private readonly limits: EventsLimits,
+  ) {}
 
   create(dto: CreateEventDto): Event {
     const event: Event = {
@@ -14,8 +21,9 @@ export class EventsService {
       title: dto.title,
       description: dto.description,
       startsAt: new Date(dto.startsAt),
-      capacity: dto.capacity,
+      capacity: Math.min(dto.capacity, this.limits.maxCapacity),
       status: 'draft',
+      createdAt: this.clock.now(),
     };
     this.events.push(event);
     return event;
@@ -36,6 +44,7 @@ export class EventsService {
     const { startsAt, ...rest } = dto;
     Object.assign(event, rest);
     if (startsAt) event.startsAt = new Date(startsAt);
+    event.capacity = Math.min(event.capacity, this.limits.maxCapacity);
     return event;
   }
 

@@ -7,4 +7,5 @@ export class Event {
   startsAt: Date;
   capacity: number;
   status: EventStatus;
+  createdAt: Date;
 }
