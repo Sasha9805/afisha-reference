@@ -94,7 +94,9 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     AuthModule,
   ],
   providers: [
-    { provide: APP_GUARD, useClass: RateLimitGuard },
+    // useExisting, not useClass: under its own name a test can replace it
+    RateLimitGuard,
+    { provide: APP_GUARD, useExisting: RateLimitGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useValue: new TimeoutInterceptor(5000) },

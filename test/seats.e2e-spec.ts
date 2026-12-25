@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { AddressInfo } from 'node:net';
+import type { AddressInfo, Server } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -38,7 +38,8 @@ describe('Seats (e2e)', () => {
   });
 
   const connect = (token = vera.bearer.replace('Bearer ', '')) => {
-    const { port } = app.getHttpServer().address() as AddressInfo;
+    const server = app.getHttpServer() as unknown as Server;
+    const { port } = server.address() as AddressInfo;
     const socket = io(`http://127.0.0.1:${port}/seats`, {
       transports: ['websocket'],
       auth: { token },

@@ -15,6 +15,8 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "oxlint --type-aware src/ test/",
+    "typecheck": "tsc --noEmit",
+    "check": "prettier --check src test && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run test:e2e",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
