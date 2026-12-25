@@ -9,7 +9,6 @@ export class EventSummary extends PickType(Event, [
   'title',
   'description',
   'startsAt',
-  'capacity',
   'status',
   'createdAt',
   'updatedAt',

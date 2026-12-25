@@ -1679,9 +1679,6 @@
             "format": "date-time",
             "type": "string"
           },
-          "capacity": {
-            "type": "number"
-          },
           "status": {
             "enum": [
               "draft",
@@ -1708,7 +1705,6 @@
           "title",
           "description",
           "startsAt",
-          "capacity",
           "status",
           "createdAt",
           "updatedAt",
@@ -1894,9 +1890,6 @@
             "format": "date-time",
             "type": "string"
           },
-          "capacity": {
-            "type": "number"
-          },
           "status": {
             "enum": [
               "draft",
@@ -1920,7 +1913,6 @@
           "title",
           "description",
           "startsAt",
-          "capacity",
           "status",
           "createdAt",
           "updatedAt"
