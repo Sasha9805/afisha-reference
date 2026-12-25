@@ -33,3 +33,5 @@ The commits of the API were made when it was a separate repository, so their pat
 git log --oneline <commit of the import>^2        # the whole history of the API
 git blame apps/api/src/main.ts                    # works as usual
 ```
+
+This line is here to show a pull request that touches no application.
