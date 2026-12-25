@@ -15,7 +15,9 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ActingUserId } from '../common/acting-user-id.decorator.js';
+import type { AuthUser } from '../auth/auth-user.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { Public } from '../auth/public.decorator.js';
 import { ListInterceptor } from '../common/list.interceptor.js';
 import { NotEmptyBodyPipe } from '../common/not-empty-body.pipe.js';
 import { ParseIdPipe } from '../common/parse-id.pipe.js';
@@ -32,19 +34,21 @@ export class EventsController {
   @Post()
   async create(
     @Body() createEventDto: CreateEventDto,
-    @ActingUserId('x-user-id', ParseIdPipe) userId: number,
+    @CurrentUser() user: AuthUser,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const event = await this.eventsService.create(createEventDto, userId);
+    const event = await this.eventsService.create(createEventDto, user.id);
     response.location(`/events/${event.id}`);
     return event;
   }
 
+  @Public()
   @Get()
   findAll(@Query() query: ListEventsQuery) {
     return this.eventsService.findAll(query);
   }
 
+  @Public()
   @Get('upcoming')
   @UseInterceptors(ListInterceptor)
   @Header('Cache-Control', 'public, max-age=30')
@@ -54,6 +58,7 @@ export class EventsController {
     return this.eventsService.findUpcoming(days);
   }
 
+  @Public()
   @Get(':id')
   findOne(@Param('id', ParseIdPipe) id: number) {
     return this.eventsService.findOne(id);

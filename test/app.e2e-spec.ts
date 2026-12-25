@@ -4,14 +4,15 @@ import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { Event } from './../src/events/entities/event.entity.js';
 import { createTestApp } from './support/create-app.js';
-import { registerUser } from './support/users.js';
+import { createUser, type TestUser } from './support/users.js';
 
 describe('App (e2e)', () => {
   let app: INestApplication<App>;
+  let ann: TestUser;
 
   beforeEach(async () => {
     app = await createTestApp();
-    await registerUser(app, 'Ann');
+    ann = await createUser(app, 'Ann');
   });
 
   it('/health (GET)', async () => {
@@ -25,7 +26,7 @@ describe('App (e2e)', () => {
   it('/events (POST) rejects an unknown field', async () => {
     const response = await request(app.getHttpServer())
       .post('/events')
-      .set('X-User-Id', '1')
+      .set('Authorization', ann.bearer)
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
@@ -60,7 +61,7 @@ describe('App (e2e)', () => {
     const server = app.getHttpServer();
     const created = await request(server)
       .post('/events')
-      .set('X-User-Id', '1')
+      .set('Authorization', ann.bearer)
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
@@ -84,7 +85,7 @@ describe('App (e2e)', () => {
   it('takes the limit from .env.test', async () => {
     const response = await request(app.getHttpServer())
       .post('/events')
-      .set('X-User-Id', '1')
+      .set('Authorization', ann.bearer)
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
@@ -102,7 +103,7 @@ describe('App (e2e)', () => {
     const server = app.getHttpServer();
     const created = await request(server)
       .post('/events')
-      .set('X-User-Id', '1')
+      .set('Authorization', ann.bearer)
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
@@ -125,7 +126,7 @@ describe('App (e2e)', () => {
     ]) {
       await request(server)
         .post('/events')
-        .set('X-User-Id', '1')
+        .set('Authorization', ann.bearer)
         .send({
           title,
           description: 'Talks and pizza',
@@ -157,7 +158,7 @@ describe('App (e2e)', () => {
     const server = app.getHttpServer();
     await request(server)
       .post('/events')
-      .set('X-User-Id', '1')
+      .set('Authorization', ann.bearer)
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
@@ -165,8 +166,14 @@ describe('App (e2e)', () => {
         capacity: 30,
       })
       .expect(201);
-    await request(server).delete('/events/1').expect(204);
-    await request(server).delete('/events/1').expect(404);
+    await request(server)
+      .delete('/events/1')
+      .set('Authorization', ann.bearer)
+      .expect(204);
+    await request(server)
+      .delete('/events/1')
+      .set('Authorization', ann.bearer)
+      .expect(404);
     await request(server).get('/events/1').expect(404);
     const list = await request(server).get('/events').expect(200);
     expect(list.body).toMatchObject({ items: [], total: 0 });
@@ -177,15 +184,17 @@ describe('App (e2e)', () => {
 
   describe('registrations', () => {
     const PEOPLE = 5;
+    let people: TestUser[];
 
     beforeEach(async () => {
       const server = app.getHttpServer();
+      people = [ann];
       for (let i = 2; i <= PEOPLE; i++) {
-        await registerUser(app, `Guest-${i}`);
+        people.push(await createUser(app, `Guest-${i}`));
       }
       await request(server)
         .post('/events')
-        .set('X-User-Id', '1')
+        .set('Authorization', ann.bearer)
         .send({
           title: 'One seat only',
           description: 'A private lesson',
@@ -195,14 +204,17 @@ describe('App (e2e)', () => {
         .expect(201);
     });
 
-    const register = (userId: number) =>
+    const register = (user: TestUser) =>
       request(app.getHttpServer())
         .post('/events/1/registrations')
-        .set('X-User-Id', String(userId));
+        .set('Authorization', user.bearer);
 
     it('gives the last seat to one person only', async () => {
       const server = app.getHttpServer();
-      await request(server).post('/events/1/publish').expect(200);
+      await request(server)
+        .post('/events/1/publish')
+        .set('Authorization', ann.bearer)
+        .expect(200);
 
       // open several connections first, otherwise there is no race to test
       await Promise.all(
@@ -211,9 +223,7 @@ describe('App (e2e)', () => {
         ),
       );
 
-      const answers = await Promise.all(
-        Array.from({ length: PEOPLE }, (_, i) => register(i + 1)),
-      );
+      const answers = await Promise.all(people.map(register));
       const count = (code: number) =>
         answers.filter(({ status }) => status === code).length;
       expect([count(201), count(409)]).toEqual([1, PEOPLE - 1]);
@@ -224,20 +234,27 @@ describe('App (e2e)', () => {
 
     it('explains a refusal with a code', async () => {
       const server = app.getHttpServer();
-      const draft = await register(1).expect(409);
+      const draft = await register(ann).expect(409);
       expect(draft.body).toMatchObject({ errorCode: 'EVENT_CLOSED' });
 
       await request(server)
         .patch('/events/1')
+        .set('Authorization', ann.bearer)
         .send({ capacity: 2 })
         .expect(200);
-      await request(server).post('/events/1/publish').expect(200);
-      await register(1).expect(201);
-      const twice = await register(1).expect(409);
+      await request(server)
+        .post('/events/1/publish')
+        .set('Authorization', ann.bearer)
+        .expect(200);
+      await register(ann).expect(201);
+      const twice = await register(ann).expect(409);
       expect(twice.body).toMatchObject({ errorCode: 'ALREADY_REGISTERED' });
 
-      await request(server).delete('/events/1').expect(204);
-      const deleted = await register(2).expect(404);
+      await request(server)
+        .delete('/events/1')
+        .set('Authorization', ann.bearer)
+        .expect(204);
+      const deleted = await register(people[1]).expect(404);
       expect(deleted.body).toMatchObject({ errorCode: 'EVENT_NOT_FOUND' });
     });
   });

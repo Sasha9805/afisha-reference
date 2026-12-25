@@ -4,12 +4,12 @@ const API = process.env.API ?? 'http://127.0.0.1:3000';
 const PEOPLE = 10;
 const ROUNDS = 5;
 
-async function call(method, path, { userId, body } = {}) {
+async function call(method, path, { token, body } = {}) {
   const response = await fetch(API + path, {
     method,
     headers: {
       'content-type': 'application/json',
-      ...(userId && { 'x-user-id': String(userId) }),
+      ...(token && { authorization: `Bearer ${token}` }),
     },
     body: body && JSON.stringify(body),
   });
@@ -17,26 +17,27 @@ async function call(method, path, { userId, body } = {}) {
 }
 
 const run = Date.now();
-const users = [];
+const tokens = [];
 for (let i = 1; i <= PEOPLE; i++) {
-  const { body } = await call('POST', '/auth/register', {
-    body: {
-      email: `guest-${run}-${i}@example.com`,
-      name: `Guest ${i}`,
-      password: 'afisha-demo',
-    },
+  const email = `guest-${run}-${i}@example.com`;
+  const password = 'afisha-demo';
+  await call('POST', '/auth/register', {
+    body: { email, name: `Guest ${i}`, password },
   });
-  users.push(body.id);
+  const { body } = await call('POST', '/auth/login', {
+    body: { email, password },
+  });
+  tokens.push(body.accessToken);
 }
 
 // open all connections of the pool now: a new connection is slow, and the first
 // request would finish before the others begin
-await Promise.all(users.map((id) => call('GET', `/users/${id}`)));
+await Promise.all(tokens.map((token) => call('GET', '/users/me', { token })));
 
 let overbooked = 0;
 for (let round = 1; round <= ROUNDS; round++) {
   const { body: event } = await call('POST', '/events', {
-    userId: users[0],
+    token: tokens[0],
     body: {
       title: 'One seat only',
       description: 'A private lesson',
@@ -44,11 +45,11 @@ for (let round = 1; round <= ROUNDS; round++) {
       capacity: 1,
     },
   });
-  await call('POST', `/events/${event.id}/publish`);
+  await call('POST', `/events/${event.id}/publish`, { token: tokens[0] });
 
   const answers = await Promise.all(
-    users.map((userId) =>
-      call('POST', `/events/${event.id}/registrations`, { userId }),
+    tokens.map((token) =>
+      call('POST', `/events/${event.id}/registrations`, { token }),
     ),
   );
 

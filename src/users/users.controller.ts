@@ -1,11 +1,23 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, SerializeOptions } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth-user.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { Public } from '../auth/public.decorator.js';
 import { ParseIdPipe } from '../common/parse-id.pipe.js';
+import { PRIVATE } from './entities/user.entity.js';
 import { UsersService } from './users.service.js';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  // above ':id', otherwise «me» would be taken for an id
+  @Get('me')
+  @SerializeOptions({ groups: [PRIVATE] })
+  me(@CurrentUser() user: AuthUser) {
+    return this.usersService.findOne(user.id);
+  }
+
+  @Public()
   @Get(':id')
   findOne(@Param('id', ParseIdPipe) id: number) {
     return this.usersService.findProfile(id);

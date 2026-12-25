@@ -4,14 +4,25 @@ import type { App } from 'supertest/types.js';
 
 export const PASSWORD = 'correct horse';
 
-export async function registerUser(app: INestApplication<App>, name: string) {
-  const { body } = await request(app.getHttpServer())
+export interface TestUser {
+  id: number;
+  bearer: string; // value of the header Authorization
+}
+
+// registers and logs in through the API, like a real client
+export async function createUser(
+  app: INestApplication<App>,
+  name: string,
+): Promise<TestUser> {
+  const server = app.getHttpServer();
+  const email = `${name.toLowerCase()}@example.com`;
+  const { body: user } = await request(server)
     .post('/auth/register')
-    .send({
-      email: `${name.toLowerCase()}@example.com`,
-      name,
-      password: PASSWORD,
-    })
+    .send({ email, name, password: PASSWORD })
     .expect(201);
-  return body as { id: number };
+  const { body } = await request(server)
+    .post('/auth/login')
+    .send({ email, password: PASSWORD })
+    .expect(200);
+  return { id: user.id, bearer: `Bearer ${body.accessToken}` };
 }

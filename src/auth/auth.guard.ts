@@ -1,0 +1,54 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { TokenExpiredError } from '@nestjs/jwt';
+import type { Request } from 'express';
+import type { AuthUser } from './auth-user.js';
+import { IS_PUBLIC } from './public.decorator.js';
+import { TokenService } from './token.service.js';
+
+export type RequestWithUser = Request & { user?: AuthUser };
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly tokens: TokenService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    // the method first, then the class
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+
+    const request = context.switchToHttp().getRequest<RequestWithUser>();
+    request.user = await this.authenticate(request);
+    return true;
+  }
+
+  private async authenticate(request: Request): Promise<AuthUser> {
+    const [scheme, token] = request.get('authorization')?.split(' ') ?? [];
+    if (scheme?.toLowerCase() !== 'bearer' || !token) {
+      throw new UnauthorizedException('Log in first', {
+        errorCode: 'TOKEN_MISSING',
+      });
+    }
+    try {
+      return await this.tokens.verifyAccess(token);
+    } catch (error) {
+      // the mobile app must tell «refresh the token» from «log in again»
+      const expired = error instanceof TokenExpiredError;
+      throw new UnauthorizedException(
+        expired ? 'The token has expired' : 'The token is not valid',
+        { errorCode: expired ? 'TOKEN_EXPIRED' : 'TOKEN_INVALID' },
+      );
+    }
+  }
+}
