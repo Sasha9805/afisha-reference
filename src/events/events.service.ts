@@ -5,12 +5,13 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import { Clock } from '../common/clock.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
-import { EVENTS_LIMITS, type EventsLimits } from './events.constants.js';
+import { eventsConfig } from './events.config.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -21,7 +22,8 @@ export class EventsService {
 
   constructor(
     private readonly clock: Clock,
-    @Inject(EVENTS_LIMITS) private readonly limits: EventsLimits,
+    @Inject(eventsConfig.KEY)
+    private readonly config: ConfigType<typeof eventsConfig>,
   ) {}
 
   create(dto: CreateEventDto): Event {
@@ -95,7 +97,7 @@ export class EventsService {
   }
 
   private checkCapacity(capacity: number): void {
-    const { maxCapacity } = this.limits;
+    const { maxCapacity } = this.config;
     if (capacity > maxCapacity) {
       throw new UnprocessableEntityException(
         `Capacity must not be greater than ${maxCapacity}`,

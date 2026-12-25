@@ -1,18 +1,17 @@
 import { NestFactory } from '@nestjs/core';
-import { ConfigService } from '@nestjs/config';
+import type { ConfigType } from '@nestjs/config';
 import { AppModule } from './app.module.js';
 import { AppLogger } from './common/app-logger.js';
-import type { Env } from './config/env.js';
+import { httpConfig } from './config/http.config.js';
+import { logConfig } from './config/log.config.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
-  const config = app.get<ConfigService<Env, true>>(ConfigService);
 
-  const json = config.get('LOG_FORMAT', { infer: true }) === 'json';
-  app.useLogger(new AppLogger({ json }));
+  const log = app.get<ConfigType<typeof logConfig>>(logConfig.KEY);
+  app.useLogger(new AppLogger({ json: log.json }));
 
-  const host = config.get('HOST', { infer: true });
-  const port = config.get('PORT', { infer: true });
-  await app.listen(port, host);
+  const http = app.get<ConfigType<typeof httpConfig>>(httpConfig.KEY);
+  await app.listen(http.port, http.host);
 }
 await bootstrap();

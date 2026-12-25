@@ -75,6 +75,22 @@ describe('App (e2e)', () => {
     expect(list.body).toEqual({ items: [created.body], count: 1 });
   });
 
+  it('takes the limit from .env.test', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/events')
+      .send({
+        title: 'RN meetup',
+        description: 'Talks and pizza',
+        startsAt: '2099-02-01T18:00:00Z',
+        capacity: 101,
+      })
+      .expect(422);
+
+    expect(response.body).toMatchObject({
+      message: 'Capacity must not be greater than 100',
+    });
+  });
+
   afterEach(async () => {
     await app.close();
   });

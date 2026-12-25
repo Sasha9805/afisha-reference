@@ -12,6 +12,8 @@ import { LoggingInterceptor } from './common/logging.interceptor.js';
 import { RequestIdMiddleware } from './common/request-id.middleware.js';
 import { TimeoutInterceptor } from './common/timeout.interceptor.js';
 import { validateEnv } from './config/env.js';
+import { httpConfig } from './config/http.config.js';
+import { logConfig } from './config/log.config.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
 
@@ -20,6 +22,8 @@ import { EventsModule } from './events/events.module.js';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
+      envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
+      load: [httpConfig, logConfig],
       validate: validateEnv,
     }),
     HealthModule,

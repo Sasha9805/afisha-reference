@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Clock } from '../common/clock.js';
-import { EVENTS_LIMITS } from './events.constants.js';
+import { eventsConfig } from './events.config.js';
 import { EventsService } from './events.service.js';
 
 describe('EventsService', () => {
@@ -17,7 +17,7 @@ describe('EventsService', () => {
       providers: [
         EventsService,
         { provide: Clock, useValue: { now: () => now } },
-        { provide: EVENTS_LIMITS, useValue: { maxCapacity: 100 } },
+        { provide: eventsConfig.KEY, useValue: { maxCapacity: 100 } },
       ],
     }).compile();
 
