@@ -41,3 +41,44 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: afisha
+          POSTGRES_PASSWORD: ci-only # this database lives as long as the job
+          POSTGRES_DB: afisha_test
+        ports:
+          - 5433:5432 # the port from .env.test
+        options: >-
+          --health-cmd "pg_isready -U afisha -d afisha_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: test # read .env.test: there is no .env on a clean machine
+      DB_PASSWORD: ci-only # stronger than the line in .env.test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - name: Everything, with PostgreSQL and Redis
+        run: npm run check
