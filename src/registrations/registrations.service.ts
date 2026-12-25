@@ -41,7 +41,6 @@ export class RegistrationsService {
           manager.create(Registration, {
             user,
             event: { id: eventId },
-            createdAt: this.clock.now(),
           }),
         );
       });

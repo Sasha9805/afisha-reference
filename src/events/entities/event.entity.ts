@@ -1,10 +1,14 @@
 import { Exclude } from 'class-transformer';
 import {
   Column,
+  CreateDateColumn,
+  DeleteDateColumn,
   Entity,
+  Index,
   ManyToOne,
   PrimaryGeneratedColumn,
   type Relation,
+  UpdateDateColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity.js';
 
@@ -12,6 +16,8 @@ export const EVENT_STATUSES = ['draft', 'published', 'cancelled'] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
 @Entity('events')
+@Index('IDX_events_status_startsAt', ['status', 'startsAt'])
+@Index('IDX_events_organizer', ['organizer'])
 export class Event {
   @PrimaryGeneratedColumn()
   id: number;
@@ -31,8 +37,16 @@ export class Event {
   @Column({ type: 'enum', enum: EVENT_STATUSES, default: 'draft' })
   status: EventStatus;
 
-  @Column({ type: 'timestamptz' })
+  // these three are filled by TypeORM and the database, not by our code
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
+
+  @UpdateDateColumn({ type: 'timestamptz' })
+  updatedAt: Date;
+
+  @Exclude()
+  @DeleteDateColumn({ type: 'timestamptz' })
+  deletedAt: Date | null;
 
   @Exclude()
   @Column({ type: 'text', nullable: true })

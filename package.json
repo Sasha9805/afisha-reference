@@ -24,6 +24,7 @@
     "db:generate": "npm run build && typeorm migration:generate -d dist/db/data-source.js",
     "db:migrate": "typeorm migration:run -d dist/db/data-source.js",
     "db:revert": "typeorm migration:revert -d dist/db/data-source.js",
+    "db:seed": "npm run build && node dist/db/seed.js",
     "db:status": "typeorm migration:show -d dist/db/data-source.js"
   },
   "dependencies": {

@@ -61,8 +61,8 @@ describe('EventsService', () => {
     capacity: 30,
   };
 
-  it('takes the time of creation from the clock', async () => {
-    expect((await service.create(dto, 7)).createdAt).toBe(now);
+  it('creates a draft', async () => {
+    expect((await service.create(dto, 7)).status).toBe('draft');
   });
 
   it('remembers the organizer', async () => {

@@ -15,8 +15,6 @@ import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
-import { violatedConstraint } from '../db/violated-constraint.js';
-import { FK_EVENT } from '../registrations/entities/registration.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { eventsConfig } from './events.config.js';
 
@@ -38,7 +36,6 @@ export class EventsService {
     this.checkStartsAt(dto.startsAt);
     const event = this.events.create(dto);
     event.status = 'draft';
-    event.createdAt = this.clock.now();
     event.organizer = await this.users.findOne(organizerId);
     return this.events.save(event);
   }
@@ -121,18 +118,9 @@ export class EventsService {
   }
 
   async remove(id: number): Promise<void> {
-    try {
-      const { affected } = await this.events.delete({ id });
-      if (!affected) throw this.notFound(id);
-    } catch (error) {
-      if (violatedConstraint(error) === FK_EVENT) {
-        throw new ConflictException(`Event ${id} has registrations`, {
-          errorCode: 'EVENT_HAS_REGISTRATIONS',
-          cause: error,
-        });
-      }
-      throw error;
-    }
+    // the row stays, only "deletedAt" is set
+    const { affected } = await this.events.softDelete({ id });
+    if (!affected) throw this.notFound(id);
   }
 
   private notFound(id: number): NotFoundException {

@@ -1,6 +1,7 @@
 import { Expose } from 'class-transformer';
 import {
   Column,
+  CreateDateColumn,
   Entity,
   OneToMany,
   PrimaryGeneratedColumn,
@@ -33,6 +34,10 @@ export class User {
   @Expose({ groups: [PRIVATE] })
   @Column({ type: 'enum', enum: USER_ROLES, default: 'user' })
   role: UserRole;
+
+  @Expose({ groups: [PRIVATE] })
+  @CreateDateColumn({ type: 'timestamptz' })
+  createdAt: Date;
 
   @OneToMany(() => Event, (event) => event.organizer)
   events: Relation<Event[]>;

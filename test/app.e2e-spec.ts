@@ -2,7 +2,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
+import { Event } from './../src/events/entities/event.entity.js';
 import { cleanDatabase } from './support/clean-database.js';
 
 describe('App (e2e)', () => {
@@ -161,6 +163,28 @@ describe('App (e2e)', () => {
     await request(server).get('/events?sort=password').expect(400);
   });
 
+  it('/events/:id (DELETE) hides the event but keeps the row', async () => {
+    const server = app.getHttpServer();
+    await request(server)
+      .post('/events')
+      .set('X-User-Id', '1')
+      .send({
+        title: 'RN meetup',
+        description: 'Talks and pizza',
+        startsAt: '2099-02-01T18:00:00Z',
+        capacity: 30,
+      })
+      .expect(201);
+    await request(server).delete('/events/1').expect(204);
+    await request(server).delete('/events/1').expect(404);
+    await request(server).get('/events/1').expect(404);
+    const list = await request(server).get('/events').expect(200);
+    expect(list.body).toMatchObject({ items: [], total: 0 });
+
+    const repository = app.get(DataSource).getRepository(Event);
+    expect(await repository.count({ withDeleted: true })).toBe(1);
+  });
+
   it('/users (POST) answers 409 for a used e-mail', async () => {
     const response = await request(app.getHttpServer())
       .post('/users')
@@ -233,10 +257,9 @@ describe('App (e2e)', () => {
       const twice = await register(1).expect(409);
       expect(twice.body).toMatchObject({ errorCode: 'ALREADY_REGISTERED' });
 
-      const removed = await request(server).delete('/events/1').expect(409);
-      expect(removed.body).toMatchObject({
-        errorCode: 'EVENT_HAS_REGISTRATIONS',
-      });
+      await request(server).delete('/events/1').expect(204);
+      const deleted = await register(2).expect(404);
+      expect(deleted.body).toMatchObject({ errorCode: 'EVENT_NOT_FOUND' });
     });
   });
 

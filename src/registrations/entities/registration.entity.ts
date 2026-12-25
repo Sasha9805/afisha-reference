@@ -1,6 +1,7 @@
 import {
-  Column,
+  CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -10,12 +11,12 @@ import {
 import { Event } from '../../events/entities/event.entity.js';
 import { User } from '../../users/entities/user.entity.js';
 
-// the names are written out, because the code compares with them
+// the name is written out, because the code compares with it
 export const UQ_USER_EVENT = 'UQ_registrations_user_event';
-export const FK_EVENT = 'FK_registrations_event';
 
 @Entity('registrations')
 @Unique(UQ_USER_EVENT, ['user', 'event'])
+@Index('IDX_registrations_event', ['event'])
 export class Registration {
   @PrimaryGeneratedColumn()
   id: number;
@@ -25,9 +26,9 @@ export class Registration {
   user: Relation<User>;
 
   @ManyToOne(() => Event, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ foreignKeyConstraintName: FK_EVENT })
+  @JoinColumn({ foreignKeyConstraintName: 'FK_registrations_event' })
   event: Relation<Event>;
 
-  @Column({ type: 'timestamptz' })
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 }
