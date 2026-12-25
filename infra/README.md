@@ -7,6 +7,7 @@ The cloud of afisha, in Terraform.
 | `bootstrap` | the bucket for the states of the others | a file on your computer | once |
 | `base` | what costs cents: the network, the budget, the registry of images, the log, the roles, the letters, the web page; more later | `base/terraform.tfstate` in the bucket | stays |
 | `app` | what costs by the hour: the database, the queue, the load balancer, two services, CloudFront; more later | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
+| `server` | another way: one EC2 server with everything on it. It takes only the network of `base`, `app` does not know about it | `server/terraform.tfstate` in the bucket | `make server` ... `make server-down` |
 | `scripts` | small commands around `aws`, with tests on a made-up `aws` | none | |
 | `modules/...` | our own modules: `base` calls `network` and `domain`, `app` calls `service`, twice | none: a module has no state | |
 

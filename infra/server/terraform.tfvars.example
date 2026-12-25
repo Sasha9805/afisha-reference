@@ -1,0 +1,2 @@
+# copy to terraform.tfvars; the same name as in ../backend.hcl
+state_bucket = "afisha-tfstate-k7example"

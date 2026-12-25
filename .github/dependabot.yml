@@ -46,9 +46,9 @@ updates:
     cooldown: { default-days: 7 }
     commit-message: { prefix: deps }
 
-  # the lock files of the three stacks: a new AWS provider comes with the plan of `infra.yml`
+  # the lock files of the four stacks: a new AWS provider comes with the plan of `infra.yml`
   - package-ecosystem: terraform
-    directories: [/infra/bootstrap, /infra/base, /infra/app]
+    directories: [/infra/bootstrap, /infra/base, /infra/app, /infra/server]
     schedule: { interval: weekly, day: monday, time: '05:23', timezone: Europe/Kyiv }
     cooldown: { default-days: 7 }
     commit-message: { prefix: deps }

@@ -1,8 +1,9 @@
 # the cloud of afisha. Every target that changes something shows a plan and waits for `yes`
-.PHONY: base up migrate snapshot snapshots deploy web down left check
+.PHONY: base up migrate snapshot snapshots deploy web down left check server server-down
 
 TF_BASE := terraform -chdir=infra/base
 TF_APP  := terraform -chdir=infra/app
+TF_SRV  := terraform -chdir=infra/server
 REGION  := eu-central-1
 TFLINT  := tflint --config=$(CURDIR)/infra/.tflint.hcl
 
@@ -46,6 +47,16 @@ down:
 	$(TF_APP) init -input=false -backend-config=../backend.hcl
 	$(TF_APP) destroy
 
+# the topic about EC2: one server with everything on it, infra/server
+server:
+	$(TF_SRV) init -input=false -backend-config=../backend.hcl
+	$(TF_SRV) apply
+
+# the disk goes too, with the database on it
+server-down:
+	$(TF_SRV) init -input=false -backend-config=../backend.hcl
+	$(TF_SRV) destroy
+
 # only what has the tag Project=afisha. CloudFront has no region of its own: us-east-1 answers for it
 left:
 	set -e; for region in $(REGION) us-east-1; do \
@@ -61,7 +72,7 @@ check: export TF_DATA_DIR := .terraform.check
 check:
 	terraform fmt -check -recursive infra
 	$(TFLINT) --init
-	set -e; for stack in bootstrap base app; do \
+	set -e; for stack in bootstrap base server app; do \
 		echo "== $$stack"; \
 		terraform -chdir=infra/$$stack init -backend=false -input=false > /dev/null; \
 		terraform -chdir=infra/$$stack validate; \
