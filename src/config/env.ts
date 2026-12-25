@@ -12,8 +12,13 @@ import {
 } from 'class-validator';
 import { NOTIFIER_TRANSPORTS } from '../notifier/notifier.transport.js';
 
+// they are in git, in .env.example: everybody knows them
+const EXAMPLE_VALUES = ['afisha-local', 'local-only-change-me'];
+
 // an error message must never show the value of these
 const SECRETS = ['DB_PASSWORD', 'JWT_SECRET'];
+
+const LOG_LEVELS = ['debug', 'log', 'warn', 'error'] as const;
 
 export class Env {
   @IsIn(['development', 'test', 'production'])
@@ -35,9 +40,19 @@ export class Env {
   @Max(5000)
   SHUTDOWN_DELAY_MS: number = 0;
 
+  // how many proxies stand before us; 0: people come directly
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  TRUST_PROXY: number = 0;
+
   // web pages that may call the API, with commas; a mobile app is not a page
   @IsString()
   CORS_ORIGINS: string = '';
+
+  @IsIn(LOG_LEVELS)
+  LOG_LEVEL: (typeof LOG_LEVELS)[number] = 'log';
 
   @IsIn(['text', 'json'])
   LOG_FORMAT: 'text' | 'json' = 'text';
@@ -114,7 +129,7 @@ export class Env {
 
   // the pages /docs and /openapi.json
   @IsIn(['true', 'false'])
-  DOCS_ENABLED: 'true' | 'false' = 'true';
+  DOCS_ENABLED: 'true' | 'false' = 'false';
 
   // tasks by time; the tests call them by hand
   @IsIn(['true', 'false'])
@@ -165,13 +180,31 @@ export function validateEnv<T extends object = Env>(
   const env = plainToInstance(type, raw);
   const errors = validateSync(env);
 
-  if (errors.length > 0) {
+  const forbidden = env instanceof Env ? forbiddenInProduction(env) : [];
+  if (errors.length > 0 || forbidden.length > 0) {
     const lines = errors.map(({ property, value, constraints = {} }) => {
       const reasons = Object.values(constraints).join('; ');
       const shown = SECRETS.includes(property) ? '' : `=${String(value)}`;
       return `  ${property}${shown} - ${reasons}`;
     });
-    throw new Error(`Wrong environment variables:\n${lines.join('\n')}`);
+    throw new Error(
+      `Wrong environment variables:\n${[...lines, ...forbidden].join('\n')}`,
+    );
   }
   return env;
+}
+
+// What is convenient on the computer of a developer and dangerous for people
+function forbiddenInProduction(env: Env): string[] {
+  if (env.NODE_ENV !== 'production') return [];
+  const lines: string[] = [];
+  for (const name of ['DB_PASSWORD', 'JWT_SECRET'] as const) {
+    if (EXAMPLE_VALUES.some((value) => env[name]?.includes(value))) {
+      lines.push(`  ${name} - is the value from .env.example`);
+    }
+  }
+  if (env.DB_LOG_SQL === 'true') {
+    lines.push('  DB_LOG_SQL=true - would write private data to the log');
+  }
+  return lines;
 }

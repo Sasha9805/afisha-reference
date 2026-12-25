@@ -10,6 +10,7 @@ export const httpConfig = registerAs('http', () => {
     host: env.HOST,
     port: env.PORT,
     corsOrigins,
+    trustProxy: env.TRUST_PROXY,
     shutdownDelayMs: env.SHUTDOWN_DELAY_MS,
     docs: env.DOCS_ENABLED === 'true',
   };

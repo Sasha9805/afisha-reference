@@ -16,10 +16,13 @@ export function setupVersions(app: INestApplication): void {
 
 // what cannot be a provider; main.ts and the e2e tests both call it
 export function setupApp(app: NestExpressApplication): void {
-  const { corsOrigins, docs } = app.get<ConfigType<typeof httpConfig>>(
-    httpConfig.KEY,
-  );
+  const { corsOrigins, docs, trustProxy } = app.get<
+    ConfigType<typeof httpConfig>
+  >(httpConfig.KEY);
   setupVersions(app);
+  // whose address is `req.ip`: of the proxy or of the client. The limits of
+  // requests count by it. A number, never `true`: see prod-02
+  app.set('trust proxy', trustProxy);
   app.use(helmet());
   app.enableCors({
     origin: corsOrigins,

@@ -1,4 +1,4 @@
-import { ConsoleLogger } from '@nestjs/common';
+import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { getRequestId } from './request-context.js';
 
 export class AppLogger extends ConsoleLogger {
@@ -17,4 +17,13 @@ export class AppLogger extends ConsoleLogger {
   ) {
     return { ...super.getJsonLogObject(...args), requestId: getRequestId() };
   }
+}
+
+// For main.ts and the other processes. Before DI, so straight from process.env
+export function createLogger(): AppLogger {
+  const { LOG_FORMAT, LOG_LEVEL = 'log' } = process.env;
+  return new AppLogger({
+    json: LOG_FORMAT === 'json',
+    logLevels: [LOG_LEVEL as LogLevel],
+  });
 }

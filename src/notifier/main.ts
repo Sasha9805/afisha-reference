@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import type { MicroserviceOptions } from '@nestjs/microservices';
-import { AppLogger } from '../common/app-logger.js';
+import { createLogger } from '../common/app-logger.js';
 import { limitShutdown } from '../common/limit-shutdown.js';
 import { validateEnv } from '../config/env.js';
 import { NotifierEnv } from './notifier.env.js';
@@ -12,7 +12,7 @@ const env = validateEnv(process.env, NotifierEnv);
 const app = await NestFactory.createMicroservice<MicroserviceOptions>(
   NotifierModule,
   {
-    logger: new AppLogger({ json: env.LOG_FORMAT === 'json' }),
+    logger: createLogger(),
     ...notifierTransport(env),
   },
 );

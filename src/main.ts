@@ -3,13 +3,13 @@ import type { ConfigType } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { setupApp } from './app.setup.js';
-import { AppLogger } from './common/app-logger.js';
+import { createLogger } from './common/app-logger.js';
 import { limitShutdown } from './common/limit-shutdown.js';
 import { httpConfig } from './config/http.config.js';
 
 async function bootstrap() {
   // the logger is needed before DI exists: it must report a failed start too
-  const logger = new AppLogger({ json: process.env.LOG_FORMAT === 'json' });
+  const logger = createLogger();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger,
   });
