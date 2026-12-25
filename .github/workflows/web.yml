@@ -16,7 +16,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: web-${{ github.ref }}
+  # on main every run has its own group: a run that waits for an approval must not
+  # hold the checks of the next one. Deploys have their own queue, `pages`
+  group: web-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -99,7 +101,7 @@ jobs:
           name: web-dist
           path: apps/web/dist
           if-no-files-found: error # the default is only a warning
-          retention-days: 7
+          retention-days: 30 # so long an old version can be deployed again
 
   # the required check of this workflow. The name differs from `api-gate`:
   # a branch rule knows a check only by the name of its job
@@ -134,7 +136,9 @@ jobs:
             fi
           done
 
-  # takes the files that were checked, builds nothing
+  # takes the files that were checked, builds nothing. Waits for an approval if the
+  # environment asks for it (Settings -> Environments -> github-pages).
+  # To go back: run this job again in an older run
   deploy:
     needs: [changes, web-gate]
     if: github.ref == 'refs/heads/main' && needs.changes.outputs.web == 'true'
@@ -154,6 +158,13 @@ jobs:
         with:
           name: web-dist
           path: dist
+      - name: What is different in this environment
+        working-directory: . # nothing is checked out here
+        env:
+          API_URL: ${{ vars.API_URL }} # a variable of the environment; empty: examples
+        run: |
+          node -p 'JSON.stringify({ apiUrl: process.env.API_URL })' > dist/config.json
+          echo "Deploying $(cat dist/build.json) with $(cat dist/config.json)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v6 # stops here if Pages is not enabled in the settings
       - uses: actions/upload-pages-artifact@v5
         with:
