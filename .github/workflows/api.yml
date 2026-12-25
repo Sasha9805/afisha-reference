@@ -123,7 +123,7 @@ jobs:
     env:
       NODE_ENV: test # read .env.test: there is no .env on a clean machine
       DB_PASSWORD: ci-only # stronger than the line in .env.test
-      REPORT: report-e2e
+      REPORT: report-e2e-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -204,7 +204,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          pattern: report-*
+          pattern: report-* # of all attempts: a job that was green is not repeated
           path: reports
       - name: Table on the page of the run
         env:
