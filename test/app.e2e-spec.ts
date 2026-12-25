@@ -30,7 +30,7 @@ describe('App (e2e)', () => {
       .send({
         title: 'RN meetup',
         description: 'Talks and pizza',
-        startsAt: '2027-02-01T18:00:00Z',
+        startsAt: '2099-02-01T18:00:00Z',
         capacity: 30,
         isAdmin: true,
       })
@@ -52,6 +52,24 @@ describe('App (e2e)', () => {
       errorCode: 'EVENT_NOT_FOUND',
       path: '/events/99',
     });
+  });
+
+  it('/events does not show the internal note', async () => {
+    const server = app.getHttpServer();
+    const created = await request(server)
+      .post('/events')
+      .send({
+        title: 'RN meetup',
+        description: 'Talks and pizza',
+        startsAt: '2099-02-01T18:00:00Z',
+        capacity: 30,
+        internalNote: 'the hall is not paid',
+      })
+      .expect(201);
+    expect(created.body).not.toHaveProperty('internalNote');
+
+    const list = await request(server).get('/events').expect(200);
+    expect(list.body).toEqual({ items: [created.body], count: 1 });
   });
 
   afterEach(async () => {

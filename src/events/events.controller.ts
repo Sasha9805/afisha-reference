@@ -12,8 +12,10 @@ import {
   Post,
   Query,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { ListInterceptor } from '../common/list.interceptor.js';
 import { NotEmptyBodyPipe } from '../common/not-empty-body.pipe.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
@@ -36,11 +38,13 @@ export class EventsController {
   }
 
   @Get()
+  @UseInterceptors(ListInterceptor)
   findAll(@Query() query: ListEventsQuery) {
     return this.eventsService.findAll(query);
   }
 
   @Get('upcoming')
+  @UseInterceptors(ListInterceptor)
   @Header('Cache-Control', 'public, max-age=30')
   findUpcoming(
     @Query('days', new ParseIntPipe({ optional: true })) days: number = 90,

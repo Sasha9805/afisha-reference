@@ -27,15 +27,11 @@ export class EventsService {
   create(dto: CreateEventDto): Event {
     this.checkCapacity(dto.capacity);
     this.checkStartsAt(dto.startsAt);
-    const event: Event = {
+    const event = Object.assign(new Event(), dto, {
       id: this.nextId++,
-      title: dto.title,
-      description: dto.description,
-      startsAt: dto.startsAt,
-      capacity: dto.capacity,
-      status: 'draft',
+      status: 'draft' as const,
       createdAt: this.clock.now(),
-    };
+    });
     this.events.push(event);
     return event;
   }

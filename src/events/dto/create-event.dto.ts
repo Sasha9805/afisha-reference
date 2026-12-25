@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   IsDate,
   IsInt,
+  IsOptional,
   IsString,
   Length,
   MaxLength,
@@ -24,4 +25,9 @@ export class CreateEventDto {
   @IsInt()
   @Min(1)
   capacity: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  internalNote?: string;
 }
