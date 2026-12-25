@@ -1,4 +1,4 @@
-import { Expose } from 'class-transformer';
+import { Exclude, Expose } from 'class-transformer';
 import {
   Column,
   CreateDateColumn,
@@ -30,6 +30,11 @@ export class User {
 
   @Column({ type: 'varchar', length: 80 })
   name: string;
+
+  // select: false - ordinary queries do not even read it
+  @Exclude()
+  @Column({ type: 'varchar', length: 255, select: false })
+  passwordHash: string;
 
   @Expose({ groups: [PRIVATE] })
   @Column({ type: 'enum', enum: USER_ROLES, default: 'user' })

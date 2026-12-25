@@ -3,11 +3,13 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../app.module.js';
+import { PasswordService } from '../auth/password.service.js';
 import { Event, type EventStatus } from '../events/entities/event.entity.js';
 import { Registration } from '../registrations/entities/registration.entity.js';
 import { User, type UserRole } from '../users/entities/user.entity.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PASSWORD = 'afisha-demo'; // of every example user
 
 const USERS: [name: string, role: UserRole][] = [
   ['Admin', 'admin'],
@@ -43,6 +45,7 @@ async function seed() {
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: ['error', 'warn'],
   });
+  const passwords = app.get(PasswordService);
   const now = Date.now();
 
   await app.get(DataSource).transaction(async (manager) => {
@@ -53,7 +56,11 @@ async function seed() {
     const users = new Map<string, User>();
     for (const [name, role] of USERS) {
       const email = `${name.toLowerCase()}@example.com`;
-      users.set(name, await manager.save(User, { name, role, email }));
+      const passwordHash = await passwords.hash(PASSWORD);
+      users.set(
+        name,
+        await manager.save(User, { name, role, email, passwordHash }),
+      );
     }
 
     for (const [title, organizer, days, capacity, status, guests] of EVENTS) {

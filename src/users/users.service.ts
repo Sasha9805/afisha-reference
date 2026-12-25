@@ -6,8 +6,9 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { violatedConstraint } from '../db/violated-constraint.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
 import { UQ_EMAIL, User } from './entities/user.entity.js';
+
+type NewUser = Pick<User, 'email' | 'name' | 'passwordHash'>;
 
 @Injectable()
 export class UsersService {
@@ -16,9 +17,9 @@ export class UsersService {
     private readonly users: Repository<User>,
   ) {}
 
-  async create(dto: CreateUserDto): Promise<User> {
+  async create(user: NewUser): Promise<User> {
     try {
-      return await this.users.save(this.users.create(dto));
+      return await this.users.save(this.users.create(user));
     } catch (error) {
       if (violatedConstraint(error) === UQ_EMAIL) {
         throw new ConflictException('This e-mail is already used', {

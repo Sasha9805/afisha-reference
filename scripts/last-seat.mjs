@@ -19,8 +19,12 @@ async function call(method, path, { userId, body } = {}) {
 const run = Date.now();
 const users = [];
 for (let i = 1; i <= PEOPLE; i++) {
-  const { body } = await call('POST', '/users', {
-    body: { email: `guest-${run}-${i}@example.com`, name: `Guest ${i}` },
+  const { body } = await call('POST', '/auth/register', {
+    body: {
+      email: `guest-${run}-${i}@example.com`,
+      name: `Guest ${i}`,
+      password: 'afisha-demo',
+    },
   });
   users.push(body.id);
 }

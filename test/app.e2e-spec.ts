@@ -1,27 +1,17 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { AppModule } from './../src/app.module.js';
 import { Event } from './../src/events/entities/event.entity.js';
-import { cleanDatabase } from './support/clean-database.js';
+import { createTestApp } from './support/create-app.js';
+import { registerUser } from './support/users.js';
 
 describe('App (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    await app.init();
-    await cleanDatabase(app);
-    await request(app.getHttpServer())
-      .post('/users')
-      .send({ email: 'ann@example.com', name: 'Ann' })
-      .expect(201);
+    app = await createTestApp();
+    await registerUser(app, 'Ann');
   });
 
   it('/health (GET)', async () => {
@@ -185,24 +175,13 @@ describe('App (e2e)', () => {
     expect(await repository.count({ withDeleted: true })).toBe(1);
   });
 
-  it('/users (POST) answers 409 for a used e-mail', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/users')
-      .send({ email: 'ann@example.com', name: 'Another Ann' })
-      .expect(409);
-    expect(response.body).toMatchObject({ errorCode: 'EMAIL_TAKEN' });
-  });
-
   describe('registrations', () => {
     const PEOPLE = 5;
 
     beforeEach(async () => {
       const server = app.getHttpServer();
       for (let i = 2; i <= PEOPLE; i++) {
-        await request(server)
-          .post('/users')
-          .send({ email: `guest-${i}@example.com`, name: `Guest ${i}` })
-          .expect(201);
+        await registerUser(app, `Guest-${i}`);
       }
       await request(server)
         .post('/events')
