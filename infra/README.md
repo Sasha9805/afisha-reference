@@ -5,7 +5,7 @@ The cloud of afisha, in Terraform.
 | Folder | What | State | Life |
 |---|---|---|---|
 | `bootstrap` | the bucket for the states of the others | a file on your computer | once |
-| `base` | what costs cents: the network, the budget, the registry of images, the log, the roles, the letters; more later | `base/terraform.tfstate` in the bucket | stays |
+| `base` | what costs cents: the network, the budget, the registry of images, the log, the roles, the letters, the web page; more later | `base/terraform.tfstate` in the bucket | stays |
 | `app` | what costs by the hour: the database, the queue, the load balancer, two services, CloudFront; more later | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
 | `scripts` | small commands around `aws`, with tests on a made-up `aws` | none | |
 | `modules/network`, `modules/service` | our own modules: `base` calls the first, `app` the second, twice | none: a module has no state | |
@@ -73,6 +73,17 @@ make deploy DIGEST=sha256:...    # the migrations, then the API and the worker; 
 ```
 
 Terraform makes the services, but does not move them to another image: after the first `make up` only `make deploy` does. The same is true for a variable of the container: `make up` writes a new revision of the text, `make deploy` with the same digest brings it to the service.
+
+## The web page
+
+```bash
+make web                                         # build, then the files go to S3
+terraform -chdir=infra/base output -raw web_url  # the address stays the same as long as `base` lives
+```
+
+`config.json` tells the page where the API is. `make up` writes it, `make down` takes it away; without it the page says so. `make web` puts an empty one only if there is none: then the page shows examples.
+
+Nobody deletes the old `assets/`: a tab that was opened yesterday still asks for them.
 
 ## Something is wrong
 

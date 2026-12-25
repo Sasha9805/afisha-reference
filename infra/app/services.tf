@@ -28,8 +28,10 @@ module "api" {
   environment = merge(local.environment, {
     # CloudFront and the load balancer: both add an address to the end of X-Forwarded-For.
     # The one of the person is the second from the end; everything before it the person could write
-    TRUST_PROXY  = "2"
-    CORS_ORIGINS = join(",", var.cors_origins)
+    TRUST_PROXY = "2"
+
+    # our own page and those that somebody has named
+    CORS_ORIGINS = join(",", concat([local.base.web_url], var.cors_origins))
 
     # letters and the schedule are the work of the worker
     WORKER_ENABLED = "false"

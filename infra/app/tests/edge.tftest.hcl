@@ -64,3 +64,23 @@ run "a_star_is_not_an_origin" {
 
   expect_failures = [var.cors_origins]
 }
+
+# the page and the API find each other without a person
+run "the_page_knows_the_api_and_the_api_knows_the_page" {
+  command = apply
+
+  assert {
+    condition     = jsondecode(aws_s3_object.web_config.content).apiUrl == output.api_url && aws_s3_object.web_config.key == "config.json"
+    error_message = "The page would ask the API of yesterday."
+  }
+
+  assert {
+    condition     = aws_s3_object.web_config.cache_control == "no-cache"
+    error_message = "Without it CloudFront keeps the old address for a day."
+  }
+
+  assert {
+    condition     = contains(module.api.task.container.environment, { name = "CORS_ORIGINS", value = "https://d111web.cloudfront.net" })
+    error_message = "The browser would not give the answer of the API to our page."
+  }
+}

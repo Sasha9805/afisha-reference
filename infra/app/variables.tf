@@ -38,7 +38,7 @@ variable "api_copies" {
 }
 
 variable "cors_origins" {
-  description = "Web pages that may call the API, like https://afisha.example. A native app needs nothing here"
+  description = "More web pages that may call the API, like http://localhost:5173. Our own is already there, a native app needs nothing"
   type        = list(string)
   default     = []
 

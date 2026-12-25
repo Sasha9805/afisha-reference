@@ -12,6 +12,8 @@ mock_data "terraform_remote_state" {
       task_role_arn      = "arn:aws:iam::123456789012:role/afisha-task"
       alerts_topic_arn   = "arn:aws:sns:eu-central-1:123456789012:afisha-alerts"
       task_role_name     = "afisha-task"
+      web_bucket         = "afisha-web-k7example"
+      web_url            = "https://d111web.cloudfront.net"
       secret_arns = {
         DB_PASSWORD = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/DB_PASSWORD"
         JWT_SECRET  = "arn:aws:ssm:eu-central-1:123456789012:parameter/afisha/prod/JWT_SECRET"

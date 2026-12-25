@@ -58,3 +58,13 @@ output "secret_versions" {
   description = "Tells `app` that a value has changed, without the value"
   value       = { for name, secret in local.secrets : name => secret.version }
 }
+
+output "web_bucket" {
+  description = "The files of the web page"
+  value       = aws_s3_bucket.web.bucket
+}
+
+output "web_url" {
+  description = "The address of the web page. It lives as long as `base`; the address of the API is new after every `make up`"
+  value       = "https://${aws_cloudfront_distribution.web.domain_name}"
+}
