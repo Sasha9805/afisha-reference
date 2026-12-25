@@ -1694,10 +1694,6 @@
             "format": "date-time",
             "type": "string"
           },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
           "organizer": {
             "$ref": "#/components/schemas/PersonResponse"
           }
@@ -1711,7 +1707,6 @@
           "capacity",
           "status",
           "createdAt",
-          "updatedAt",
           "organizer"
         ]
       },
@@ -1908,10 +1903,6 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
           }
         },
         "required": [
@@ -1922,8 +1913,7 @@
           "startsAt",
           "capacity",
           "status",
-          "createdAt",
-          "updatedAt"
+          "createdAt"
         ]
       },
       "ProfileResponse": {
