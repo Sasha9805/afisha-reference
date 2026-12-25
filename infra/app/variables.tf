@@ -19,6 +19,12 @@ variable "image_digest" {
   }
 }
 
+variable "db_snapshot" {
+  description = "The name of a snapshot (`make snapshots`): the new database starts with its data. Works only while there is no database"
+  type        = string
+  default     = null
+}
+
 variable "offline" {
   description = "Plan without an AWS account: dummy keys, no questions to AWS"
   type        = bool

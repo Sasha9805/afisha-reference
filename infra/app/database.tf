@@ -57,6 +57,15 @@ resource "aws_db_instance" "main" {
   deletion_protection      = false # true
   skip_final_snapshot      = true  # false: a last copy before the end
 
+  # where the first data come from. Empty: a new database. Read only at the birth of the instance:
+  # a restore never repairs the old one, it makes another
+  snapshot_identifier = var.db_snapshot
+
   copy_tags_to_snapshot = true # so that `make left` finds the copies
   apply_immediately     = true # do not wait for the night of maintenance
+
+  # without this a name given to a living database would delete it with everything that is inside
+  lifecycle {
+    ignore_changes = [snapshot_identifier]
+  }
 }

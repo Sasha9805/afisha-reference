@@ -71,6 +71,19 @@ The worker for a minute, then it is stopped:
 timeout 60 infra/scripts/run-task.sh -e WORKER_ENABLED=true -e CRON_ENABLED=true node dist/worker
 ```
 
+## The data after `make down`
+
+They are gone: the database, its daily copies, the queue. To keep them:
+
+```bash
+make snapshot                                        # a copy that no `destroy` touches
+make down
+make up ARGS='-var db_snapshot=afisha-20270110-2130' # another day: a new database with the old data
+make snapshots                                       # copies are paid too: delete the old ones
+```
+
+A new version of the application: `make migrate` after the restore, the copy has the old tables.
+
 ## Secrets
 
 `make base` makes them up and puts them into Parameter Store: `/afisha/prod/DB_PASSWORD`, `/afisha/prod/JWT_SECRET`. Nobody has to know them. A new value: `version` + 1 in `base/secrets.tf`, `make base`, then new tasks: a running container keeps the old value.

@@ -1,5 +1,5 @@
 # the cloud of afisha. Every target that changes something shows a plan and waits for `yes`
-.PHONY: base up migrate down left check
+.PHONY: base up migrate snapshot snapshots down left check
 
 TF_BASE := terraform -chdir=infra/base
 TF_APP  := terraform -chdir=infra/app
@@ -12,11 +12,25 @@ base:
 
 up:
 	$(TF_APP) init -input=false -backend-config=../backend.hcl
-	$(TF_APP) apply
+	$(TF_APP) apply $(ARGS)
 
 # the database is not seen from here: the migrations go from a container that stands next to it
 migrate:
 	infra/scripts/run-task.sh node node_modules/typeorm/cli.js migration:run -d dist/db/data-source.js
+
+# `make down` deletes the database with its data and its daily copies. A copy made by hand stays,
+# and is paid ($0.1 or so for a GB every month) until it is deleted by hand
+snapshot: NAME := afisha-$(shell date -u +%Y%m%d-%H%M)
+snapshot:
+	aws rds create-db-snapshot --region $(REGION) --db-instance-identifier afisha \
+		--db-snapshot-identifier $(NAME) --tags Key=Project,Value=afisha --query DBSnapshot.Status
+	aws rds wait db-snapshot-available --region $(REGION) --db-snapshot-identifier $(NAME)
+	@echo "later: make up ARGS='-var db_snapshot=$(NAME)'"
+	@echo "to delete: aws rds delete-db-snapshot --region $(REGION) --db-snapshot-identifier $(NAME)"
+
+snapshots:
+	aws rds describe-db-snapshots --region $(REGION) --snapshot-type manual --output table \
+		--query 'DBSnapshots[].[DBSnapshotIdentifier, SnapshotCreateTime, AllocatedStorage, Status]'
 
 down:
 	$(TF_APP) init -input=false -backend-config=../backend.hcl
