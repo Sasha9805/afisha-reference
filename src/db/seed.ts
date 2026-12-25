@@ -1,6 +1,7 @@
 // npm run db:seed — deletes everything and writes example data. Development only
 import { mkdir, rm } from 'node:fs/promises';
 import { getQueueToken } from '@nestjs/bullmq';
+import { CACHE_MANAGER, type Cache } from '@nestjs/cache-manager';
 import { Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -54,10 +55,12 @@ async function seed() {
   const passwords = app.get(PasswordService);
   const now = Date.now();
 
-  // the ids start from 1 again, so old jobs and letters would be about others
+  // the ids start from 1 again, so old jobs, letters and answers
+  // would be about others
   await app
     .get<Queue>(getQueueToken(NOTIFICATIONS_QUEUE))
     .obliterate({ force: true });
+  await app.get<Cache>(CACHE_MANAGER).clear();
   const { outbox } = app.get<ConfigType<typeof mailConfig>>(mailConfig.KEY);
   if (outbox) {
     await rm(outbox, { recursive: true, force: true });

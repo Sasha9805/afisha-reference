@@ -7,6 +7,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { And, LessThanOrEqual, MoreThan, Repository } from 'typeorm';
 import type { AuthUser } from '../auth/auth-user.js';
@@ -19,6 +20,8 @@ import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { canManage, canSee } from './event-access.js';
+import { EventChanged } from './event-changed.js';
+import { EventsCache } from './events.cache.js';
 import { eventsConfig } from './events.config.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,6 +33,8 @@ export class EventsService {
     private readonly events: Repository<Event>,
     private readonly users: UsersService,
     private readonly clock: Clock,
+    private readonly cache: EventsCache,
+    private readonly emitter: EventEmitter2,
     @Inject(eventsConfig.KEY)
     private readonly config: ConfigType<typeof eventsConfig>,
   ) {}
@@ -44,6 +49,18 @@ export class EventsService {
   }
 
   async findAll(
+    query: ListEventsQuery,
+    viewer?: AuthUser,
+  ): Promise<Page<Event>> {
+    const { status, organizerId, q, from, to, sort, page, limit } = query;
+    // Only guests: a user may see own drafts, and they are not for others.
+    // Free text and dates are almost never repeated, no use to keep them
+    if (viewer || q || from || to) return this.queryAll(query, viewer);
+    const name = JSON.stringify([status, organizerId, sort, page, limit]);
+    return this.cache.remember(`list:${name}`, () => this.queryAll(query));
+  }
+
+  private async queryAll(
     query: ListEventsQuery,
     viewer?: AuthUser,
   ): Promise<Page<Event>> {
@@ -85,6 +102,12 @@ export class EventsService {
   }
 
   async findUpcoming(days: number): Promise<Event[]> {
+    return this.cache.remember(`upcoming:${days}`, () =>
+      this.queryUpcoming(days),
+    );
+  }
+
+  private async queryUpcoming(days: number): Promise<Event[]> {
     const now = this.clock.now();
     const until = new Date(now.getTime() + days * DAY_MS);
     return this.events.find({
@@ -114,14 +137,14 @@ export class EventsService {
   ): Promise<Event> {
     const event = await this.findManaged(id, user);
     if (dto.capacity !== undefined) this.checkCapacity(dto.capacity);
-    return this.events.save(Object.assign(event, dto));
+    return this.saveChanged(Object.assign(event, dto));
   }
 
   async reschedule(id: number, startsAt: Date, user: AuthUser): Promise<Event> {
     const event = await this.findManaged(id, user);
     this.checkStartsAt(startsAt);
     event.startsAt = startsAt;
-    return this.events.save(event);
+    return this.saveChanged(event);
   }
 
   async publish(id: number, user: AuthUser): Promise<Event> {
@@ -132,13 +155,20 @@ export class EventsService {
       });
     }
     event.status = 'published';
-    return this.events.save(event);
+    return this.saveChanged(event);
   }
 
   async remove(id: number, user: AuthUser): Promise<void> {
     await this.findManaged(id, user);
     // the row stays, only "deletedAt" is set
     await this.events.softDelete({ id });
+    this.emitter.emit(EventChanged.event, new EventChanged(id));
+  }
+
+  private async saveChanged(event: Event): Promise<Event> {
+    const saved = await this.events.save(event);
+    this.emitter.emit(EventChanged.event, new EventChanged(event.id));
+    return saved;
   }
 
   // every change of an event goes through here

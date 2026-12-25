@@ -5,12 +5,14 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import type { AuthUser } from '../auth/auth-user.js';
 import { Clock } from '../common/clock.js';
 import { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { Event } from './entities/event.entity.js';
+import { EventsCache } from './events.cache.js';
 import { eventsConfig } from './events.config.js';
 import { EventsService } from './events.service.js';
 
@@ -50,6 +52,8 @@ describe('EventsService', () => {
         { provide: getRepositoryToken(Event), useClass: FakeEventsRepository },
         { provide: UsersService, useValue: { findOne: async () => organizer } },
         { provide: Clock, useValue: { now: () => now } },
+        { provide: EventsCache, useValue: {} }, // not used in these tests
+        EventEmitter2,
         { provide: eventsConfig.KEY, useValue: { maxCapacity: 100 } },
       ],
     }).compile();

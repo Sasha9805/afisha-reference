@@ -5,6 +5,7 @@ import { CommonModule } from '../common/common.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { Event } from './entities/event.entity.js';
 import { eventsConfig } from './events.config.js';
+import { EventsCache } from './events.cache.js';
 import { EventsController } from './events.controller.js';
 import { EventsService } from './events.service.js';
 
@@ -16,7 +17,7 @@ import { EventsService } from './events.service.js';
     TypeOrmModule.forFeature([Event]),
   ],
   controllers: [EventsController],
-  providers: [EventsService],
+  providers: [EventsService, EventsCache],
   exports: [EventsService],
 })
 export class EventsModule {}

@@ -1,3 +1,4 @@
+import { CACHE_MANAGER, type Cache } from '@nestjs/cache-manager';
 import type { INestApplication } from '@nestjs/common';
 import { getQueueToken } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
@@ -14,6 +15,8 @@ export async function cleanDatabase(app: INestApplication): Promise<void> {
   await app
     .get<Queue>(getQueueToken(NOTIFICATIONS_QUEUE))
     .obliterate({ force: true });
+
+  await app.get<Cache>(CACHE_MANAGER).clear();
 
   const tables = dataSource.entityMetadatas.map(
     ({ tablePath }) => `"${tablePath}"`,

@@ -11,12 +11,14 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { BullModule } from '@nestjs/bullmq';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
+import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { RateLimitGuard } from './auth/rate-limit.guard.js';
 import { throttling } from './auth/throttling.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { LoggingInterceptor } from './common/logging.interceptor.js';
+import { redisCacheStore } from './common/redis-cache-store.js';
 import { RequestIdMiddleware } from './common/request-id.middleware.js';
 import { TimeoutInterceptor } from './common/timeout.interceptor.js';
 import { dbConfig } from './config/db.config.js';
@@ -52,6 +54,14 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     }),
     ThrottlerModule.forRoot(throttling),
     EventEmitterModule.forRoot(),
+    CacheModule.registerAsync({
+      isGlobal: true,
+      inject: [redisConfig.KEY],
+      useFactory: ({ host, port, db }: ConfigType<typeof redisConfig>) => ({
+        ttl: 60_000,
+        stores: [redisCacheStore(`redis://${host}:${port}/${db}`)],
+      }),
+    }),
     ScheduleModule.forRootAsync({
       inject: [scheduleConfig.KEY],
       useFactory: (schedule: ConfigType<typeof scheduleConfig>) => schedule,
