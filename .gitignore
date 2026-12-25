@@ -20,3 +20,11 @@ deploy/.release*
 *.p12
 
 .DS_Store
+
+# Terraform. The state holds everything in clear, secrets too: never in git.
+# .terraform.lock.hcl is not in this list: it is committed
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
