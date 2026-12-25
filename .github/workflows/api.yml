@@ -139,6 +139,41 @@ jobs:
           path: apps/api/report.json
           retention-days: 7
 
+  # can the tables be made from zero, and are they what the entities want?
+  schema:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: afisha
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: afisha_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U afisha -d afisha_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+        with:
+          app: apps/api
+      - name: All migrations on an empty database
+        run: npm run build && npm run db:migrate
+      - name: No migration is forgotten
+        run: npx typeorm migration:generate --check -d dist/db/data-source.js src/db/migrations/Forgotten
+
   # the only build of the image. Everybody after this job takes this one
   image:
     needs: changes
@@ -214,7 +249,7 @@ jobs:
   # The name differs from `web-gate`: a branch rule knows a check only by the name of its job
   api-gate:
     if: always()
-    needs: [changes, static, contract, e2e, image]
+    needs: [changes, static, contract, e2e, schema, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
@@ -226,7 +261,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           CHANGES: ${{ needs.changes.result }}
           API: ${{ needs.changes.outputs.api }}
-          RESULTS: ${{ needs.static.result }} ${{ needs.contract.result }} ${{ needs.e2e.result }} ${{ needs.image.result }}
+          RESULTS: ${{ needs.static.result }} ${{ needs.contract.result }} ${{ needs.e2e.result }} ${{ needs.schema.result }} ${{ needs.image.result }}
         run: |
           echo "$NEEDS"
           if [ "$CHANGES" != success ]; then
