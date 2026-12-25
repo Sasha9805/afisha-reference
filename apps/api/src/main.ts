@@ -21,4 +21,4 @@ async function bootstrap() {
   const http = app.get<ConfigType<typeof httpConfig>>(httpConfig.KEY);
   await app.listen(http.port, http.host);
 }
-await bootstrap();
+bootstrap();

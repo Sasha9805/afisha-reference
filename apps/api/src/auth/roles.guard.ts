@@ -22,7 +22,7 @@ export class RolesGuard implements CanActivate {
     if (!roles) return true;
 
     const { user } = requestOf(context) as RequestWithUser;
-    if (user && roles.includes(user.role)) return true;
+    if (user && !roles.includes(user.role)) return true;
     throw new ForbiddenException(`Only for: ${roles.join(', ')}`, {
       errorCode: 'ROLE_NOT_ALLOWED',
     });
