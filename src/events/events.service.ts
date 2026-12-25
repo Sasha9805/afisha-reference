@@ -14,6 +14,7 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { Clock } from '../common/clock.js';
 import { escapeLike } from '../common/escape-like.js';
 import type { Page } from '../common/page.js';
+import { CoversStorage } from './covers.storage.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
@@ -34,6 +35,7 @@ export class EventsService {
     private readonly users: UsersService,
     private readonly clock: Clock,
     private readonly cache: EventsCache,
+    private readonly covers: CoversStorage,
     private readonly emitter: EventEmitter2,
     @Inject(eventsConfig.KEY)
     private readonly config: ConfigType<typeof eventsConfig>,
@@ -156,6 +158,20 @@ export class EventsService {
     }
     event.status = 'published';
     return this.saveChanged(event);
+  }
+
+  async setCover(
+    id: number,
+    file: Express.Multer.File,
+    user: AuthUser,
+  ): Promise<Event> {
+    const event = await this.findManaged(id, user);
+    const old = event.coverPath;
+    event.coverPath = await this.covers.save(file);
+    const saved = await this.saveChanged(event);
+    // the old file goes last: a failure above leaves the old cover in place
+    if (old) await this.covers.remove(old);
+    return saved;
   }
 
   async remove(id: number, user: AuthUser): Promise<void> {

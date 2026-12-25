@@ -11,6 +11,7 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { Clock } from '../common/clock.js';
 import { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { CoversStorage } from './covers.storage.js';
 import { Event } from './entities/event.entity.js';
 import { EventsCache } from './events.cache.js';
 import { eventsConfig } from './events.config.js';
@@ -53,6 +54,7 @@ describe('EventsService', () => {
         { provide: UsersService, useValue: { findOne: async () => organizer } },
         { provide: Clock, useValue: { now: () => now } },
         { provide: EventsCache, useValue: {} }, // not used in these tests
+        { provide: CoversStorage, useValue: {} },
         EventEmitter2,
         { provide: eventsConfig.KEY, useValue: { maxCapacity: 100 } },
       ],

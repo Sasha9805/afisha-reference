@@ -98,6 +98,11 @@ export class Env {
   @Max(15)
   REDIS_DB: number = 0;
 
+  // a folder for files from users
+  @IsString()
+  @IsNotEmpty()
+  UPLOADS_DIR: string = 'var/uploads';
+
   // tasks by time; the tests call them by hand
   @IsIn(['true', 'false'])
   CRON_ENABLED: 'true' | 'false' = 'true';

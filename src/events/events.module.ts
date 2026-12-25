@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CommonModule } from '../common/common.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { CoversStorage } from './covers.storage.js';
 import { Event } from './entities/event.entity.js';
 import { eventsConfig } from './events.config.js';
 import { EventsCache } from './events.cache.js';
@@ -17,7 +18,7 @@ import { EventsService } from './events.service.js';
     TypeOrmModule.forFeature([Event]),
   ],
   controllers: [EventsController],
-  providers: [EventsService, EventsCache],
+  providers: [EventsService, EventsCache, CoversStorage],
   exports: [EventsService],
 })
 export class EventsModule {}

@@ -1,4 +1,4 @@
-import { Exclude } from 'class-transformer';
+import { Exclude, Expose } from 'class-transformer';
 import {
   Column,
   CreateDateColumn,
@@ -51,6 +51,16 @@ export class Event {
   @Exclude()
   @Column({ type: 'text', nullable: true })
   internalNote: string | null;
+
+  // the name of the file; the client gets `coverUrl`
+  @Exclude()
+  @Column({ type: 'varchar', length: 60, nullable: true })
+  coverPath: string | null;
+
+  @Expose()
+  get coverUrl(): string | null {
+    return this.coverPath ? `/covers/${this.coverPath}` : null;
+  }
 
   // the table gets a column "organizerId"
   @ManyToOne(() => User, (user) => user.events, {

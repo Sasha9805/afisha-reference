@@ -10,10 +10,13 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   Res,
+  UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -23,6 +26,8 @@ import { Roles } from '../auth/roles.decorator.js';
 import { ListInterceptor } from '../common/list.interceptor.js';
 import { NotEmptyBodyPipe } from '../common/not-empty-body.pipe.js';
 import { ParseIdPipe } from '../common/parse-id.pipe.js';
+import { TimeLimit } from '../common/time-limit.decorator.js';
+import { COVER_UPLOAD, coverFilePipe } from './cover-file.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
 import { RescheduleEventDto } from './dto/reschedule-event.dto.js';
@@ -92,6 +97,17 @@ export class EventsController {
   @HttpCode(HttpStatus.OK)
   publish(@Param('id', ParseIdPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.eventsService.publish(id, user);
+  }
+
+  @Put(':id/cover')
+  @TimeLimit(60_000) // the time of the upload counts too, and mobile internet is slow
+  @UseInterceptors(FileInterceptor('cover', COVER_UPLOAD))
+  setCover(
+    @Param('id', ParseIdPipe) id: number,
+    @UploadedFile(coverFilePipe) file: Express.Multer.File,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.eventsService.setCover(id, file, user);
   }
 
   @Delete(':id')

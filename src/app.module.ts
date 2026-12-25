@@ -27,6 +27,7 @@ import { httpConfig } from './config/http.config.js';
 import { mailConfig } from './config/mail.config.js';
 import { redisConfig } from './config/redis.config.js';
 import { scheduleConfig } from './config/schedule.config.js';
+import { uploadsConfig } from './config/uploads.config.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -40,7 +41,14 @@ import { NotificationsModule } from './notifications/notifications.module.js';
       isGlobal: true,
       cache: true,
       envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
-      load: [httpConfig, dbConfig, redisConfig, mailConfig, scheduleConfig],
+      load: [
+        httpConfig,
+        dbConfig,
+        redisConfig,
+        mailConfig,
+        scheduleConfig,
+        uploadsConfig,
+      ],
       validate: validateEnv,
     }),
     TypeOrmModule.forRootAsync({
