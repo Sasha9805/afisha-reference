@@ -1,0 +1,32 @@
+# 1. Compile. This stage has TypeScript and the Nest CLI and is thrown away
+FROM node:26-alpine AS build
+WORKDIR /app
+# first only the lists of packages: while they do not change, Docker takes the
+# result of `npm ci` from its cache, and a change of the code costs seconds
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY tsconfig.json tsconfig.build.json nest-cli.json ./
+COPY src ./src
+RUN npm run build
+
+# 2. Packages without devDependencies
+FROM node:26-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+# 3. What goes to the server
+FROM node:26-alpine
+ENV NODE_ENV=production
+# inside a container 127.0.0.1 is the container itself
+ENV HOST=0.0.0.0
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY package.json ./
+# the only folder where the application may write
+RUN mkdir -p var/uploads && chown -R node:node var
+USER node
+EXPOSE 3000
+# not `npm start`: node itself must get SIGTERM
+CMD ["node", "dist/main"]
