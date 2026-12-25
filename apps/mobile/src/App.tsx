@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { readApiUrl } from './api-address';
 // goes into the bundle: the pipeline rewrites this file before the build
 import build from './build.json';
 import { loadEvents, type Screen } from './events';
@@ -15,9 +16,9 @@ export function App() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    loadEvents(build.apiUrl).then(setScreen, reason =>
-      setError(String(reason)),
-    );
+    readApiUrl(build.siteUrl)
+      .then(loadEvents)
+      .then(setScreen, reason => setError(String(reason)));
   }, []);
 
   return (
@@ -53,7 +54,7 @@ function describe(screen: Screen | undefined, error: string) {
   if (!screen) return 'Загружаем события…';
   return screen.source === 'api'
     ? 'События из API'
-    : 'Примеры: адреса API в сборке нет';
+    : 'Примеры: адреса сайта в сборке нет';
 }
 
 const styles = StyleSheet.create({

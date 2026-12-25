@@ -26,7 +26,7 @@ A clone does not bring them, a person makes them once on GitHub. The values of s
 |---|---|---|---|
 | ruleset `main` | repository | rule | GitHub, before every merge |
 | `API_URL` | environment `github-pages` | variable | the job `deploy` of `web.yml` |
-| `API_URL` | environment `mobile-release` | variable | the job `build` of `release-mobile.yml` |
+| `SITE_URL` | environment `mobile-release` | variable: `terraform -chdir=infra/base output -raw web_url`, no slash at the end | the job `build` of `release-mobile.yml` |
 | `AFISHA_KEYSTORE_BASE64`, `AFISHA_KEYSTORE_PASSWORD`, `AFISHA_KEY_ALIAS`, `AFISHA_KEY_PASSWORD` | environment `mobile-release` | secrets, the key of the application | the job `build` of `release-mobile.yml` |
 | `AWS_READY` | repository | variable, `true`: there is a cloud. Empty: the jobs about AWS are skipped | `aws-hello.yml`, the jobs `ecr` and `deploy` of `api.yml`, `deploy-aws` of `web.yml`, `infra.yml` |
 | `AWS_ACCOUNT_ID` | repository | secret: it is not a key, but the logs of a public repository are open | the same |

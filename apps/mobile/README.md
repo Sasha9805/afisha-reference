@@ -25,7 +25,7 @@ A debug build has no JavaScript inside: it asks Metro (`npm start`) for it. A re
 
 ## The version and the address of the API
 
-`src/build.json` goes into the bundle. In git it says `local` and has no address, so the screen shows examples; the pipeline writes the real values before a build. Everybody who has the APK can read it: no secrets here.
+`src/build.json` goes into the bundle. In git it says `local` and has no address, so the screen shows examples; the pipeline writes the real values before a build. It knows the address of the site (`siteUrl`), not of the API: at every start the application reads `<siteUrl>/config.json`, the same file as the web page. The API may move, an installed build finds it. Everybody who has the APK can read it: no secrets here.
 
 ## The contract
 

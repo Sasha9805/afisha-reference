@@ -63,9 +63,9 @@ jobs:
         working-directory: apps/mobile
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          API_URL: ${{ vars.API_URL }} # a variable of the environment; empty: examples
+          SITE_URL: ${{ vars.SITE_URL }} # the site knows where the API is. Empty: examples
         run: |
-          node -p 'JSON.stringify({ version: process.env.VERSION, commit: process.env.GITHUB_SHA, apiUrl: process.env.API_URL })' > src/build.json
+          node -p 'JSON.stringify({ version: process.env.VERSION, commit: process.env.GITHUB_SHA, siteUrl: process.env.SITE_URL })' > src/build.json
           cat src/build.json
       - name: Signed APK and AAB
         working-directory: apps/mobile/android
