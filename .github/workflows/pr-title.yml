@@ -1,0 +1,29 @@
+name: pr-title
+
+# the notes of a release are made of these titles: a title says where and what
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened] # without `edited` a corrected title stays red
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 'The title looks like `web-02: what was done`' # quotes: there is a colon inside
+        # a stranger writes the title. It comes as a variable: for the shell it is only text.
+        # With an expression inside `run` it would become a part of the script
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "title: $TITLE"
+          if ! [[ $TITLE =~ ^[a-z0-9-]+:\ .+ ]]; then
+            echo '::error::the title must look like `web-02: what was done`'
+            exit 1
+          fi
