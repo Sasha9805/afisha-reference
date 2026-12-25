@@ -137,6 +137,38 @@ jobs:
           path: apps/api/report.json
           retention-days: 7
 
+  # the only build of the image. Everybody after this job takes this one
+  image:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: apps/api # from the root the build finds neither package.json nor .dockerignore
+          push: false
+          load: true # give the image to the Docker of this machine
+          tags: afisha-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max # max: the layers of the stages that are thrown away too
+      - name: Size of the image
+        run: |
+          {
+            echo '### Image'
+            echo '```'
+            docker image ls afisha-api:ci
+            docker history --format '{{.Size}}\t{{.CreatedBy}}' afisha-api:ci | grep -v '^0B'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # one table from several machines: files come as artifacts, a value as an output
   report:
     if: always() && needs.changes.outputs.api == 'true'
@@ -163,7 +195,7 @@ jobs:
   # The name differs from `web-gate`: a branch rule knows a check only by the name of its job
   api-gate:
     if: always()
-    needs: [changes, static, contract, e2e]
+    needs: [changes, static, contract, e2e, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
@@ -175,7 +207,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           CHANGES: ${{ needs.changes.result }}
           API: ${{ needs.changes.outputs.api }}
-          RESULTS: ${{ needs.static.result }} ${{ needs.contract.result }} ${{ needs.e2e.result }}
+          RESULTS: ${{ needs.static.result }} ${{ needs.contract.result }} ${{ needs.e2e.result }} ${{ needs.image.result }}
         run: |
           echo "$NEEDS"
           if [ "$CHANGES" != success ]; then
