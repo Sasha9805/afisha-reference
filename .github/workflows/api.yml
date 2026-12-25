@@ -49,6 +49,15 @@ jobs:
           cache: npm
           cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
+      - name: Memory of the type check
+        uses: actions/cache@v6
+        with:
+          path: apps/api/dist/tsconfig.tsbuildinfo
+          # a cache never changes: a new commit saves a new one ...
+          key: tsc-${{ runner.os }}-${{ hashFiles('apps/api/package-lock.json', 'apps/api/tsconfig.json') }}-${{ github.sha }}
+          # ... and starts from the newest one with the same packages
+          restore-keys: |
+            tsc-${{ runner.os }}-${{ hashFiles('apps/api/package-lock.json', 'apps/api/tsconfig.json') }}-
       - name: Types
         run: npm run typecheck
 
