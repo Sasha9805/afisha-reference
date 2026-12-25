@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { ExceptionFilter } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { withoutParameters } from '../db/without-parameters.js';
 import type { ErrorBody } from './error-body.js';
 import { getRequestId } from './request-context.js';
 
@@ -26,7 +27,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const info = this.describe(exception);
 
-    if (info.statusCode >= 500) this.logger.error(exception);
+    if (info.statusCode >= 500) {
+      this.logger.error(withoutParameters(exception));
+    }
 
     const body: ErrorBody = {
       ...info,

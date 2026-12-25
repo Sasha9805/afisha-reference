@@ -111,6 +111,18 @@ describe('Auth (e2e)', () => {
     });
   });
 
+  it('does not trust the algorithm written in the token', async () => {
+    const encode = (part: object) =>
+      Buffer.from(JSON.stringify(part)).toString('base64url');
+    const header = encode({ alg: 'none', typ: 'JWT' });
+    const payload = encode({ sub: 1, role: 'admin', exp: 4_000_000_000 });
+    const { body } = await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${header}.${payload}.`)
+      .expect(401);
+    expect(body).toMatchObject({ errorCode: 'TOKEN_INVALID' });
+  });
+
   describe('sessions', () => {
     let user: TestUser;
     const refresh = (refreshToken: string) =>

@@ -23,7 +23,9 @@ export class AuthService {
 
   async login({ email, password }: LoginDto) {
     const user = await this.users.findForLogin(email);
-    if (!user || !(await this.passwords.verify(user.passwordHash, password))) {
+    // verify() is called for an unknown e-mail too, see PasswordService
+    const matches = await this.passwords.verify(user?.passwordHash, password);
+    if (!user || !matches) {
       // one answer for both cases: do not tell which e-mails exist
       throw new UnauthorizedException('Wrong e-mail or password', {
         errorCode: 'WRONG_CREDENTIALS',
