@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Windows needs CRLF only here
+*.bat text eol=crlf
+*.cmd text eol=crlf

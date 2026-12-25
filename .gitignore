@@ -1,0 +1,19 @@
+# packages and builds of every app
+node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# local settings and secrets. The examples (.env.example, .env.test) stay in git
+.env
+.env.local
+.env.*.local
+
+# keys: never in git, not even for a minute
+*.pem
+*.key
+*.jks
+*.p12
+
+.DS_Store
