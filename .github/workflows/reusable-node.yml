@@ -1,6 +1,6 @@
 name: reusable-node
 
-# the checks that every application on Node has. Called from api.yml, later from web.yml
+# the checks that every application on Node has. Called from api.yml and web.yml
 on:
   workflow_call:
     inputs:
@@ -16,6 +16,10 @@ on:
         description: JSON list of the versions for the unit tests
         type: string
         default: '[26]'
+      cache-types:
+        description: Keep dist/tsconfig.tsbuildinfo between runs
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -55,6 +59,7 @@ jobs:
         with:
           app: ${{ inputs.app }}
       - name: Memory of the type check
+        if: inputs.cache-types
         uses: actions/cache@v6
         with:
           path: ${{ inputs.app }}/dist/tsconfig.tsbuildinfo

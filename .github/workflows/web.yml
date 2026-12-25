@@ -1,0 +1,132 @@
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'apps/api/openapi.json' # the contract: the page is checked against the new one
+      - '.nvmrc'
+      - '.github/workflows/web.yml'
+      - '.github/workflows/reusable-node.yml'
+      - '.github/actions/**'
+  pull_request: # without `paths`: `web-gate` must report in every pull request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: apps/web
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the list of changed files of a pull request
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            web:
+              - 'apps/web/**'
+              - 'apps/api/openapi.json'
+              - '.nvmrc'
+              - '.github/workflows/web.yml'
+              - '.github/workflows/reusable-node.yml'
+              - '.github/actions/**'
+
+  static:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    uses: ./.github/workflows/reusable-node.yml
+    with:
+      app: apps/web
+      cache-types: false # the whole type check takes two seconds
+
+  # types from an old contract would be green and wrong
+  contract:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+        with:
+          app: apps/web
+      - name: schema.d.ts is made from the present openapi.json
+        run: npm run api:check
+
+  # the only build. Everybody after this job takes the artifact and never builds again
+  build:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+        with:
+          app: apps/web
+      - name: Build
+        run: npm run build
+      - name: Stamp of the build
+        run: |
+          printf '{ "commit": "%s", "builtAt": "%s" }\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/build.json
+          cat dist/build.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: apps/web/dist
+          if-no-files-found: error # the default is only a warning
+          retention-days: 7
+
+  # the required check of this workflow. The name differs from `api-gate`:
+  # a branch rule knows a check only by the name of its job
+  web-gate:
+    if: always()
+    needs: [changes, static, contract, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: . # nothing is checked out here, there is no apps/web
+    steps:
+      - name: Every job is green, or there was nothing to do
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          CHANGES: ${{ needs.changes.result }}
+          WEB: ${{ needs.changes.outputs.web }}
+          RESULTS: ${{ needs.static.result }} ${{ needs.contract.result }} ${{ needs.build.result }}
+        run: |
+          echo "$NEEDS"
+          if [ "$CHANGES" != success ]; then
+            echo "::error::we do not know what has changed: $CHANGES"
+            exit 1
+          fi
+          # `skipped` is fine only if the page was not touched
+          expected=success
+          if [ "$WEB" = false ]; then expected=skipped; fi
+          for result in $RESULTS; do
+            if [ "$result" != "$expected" ]; then
+              echo "::error::expected $expected, got: $RESULTS"
+              exit 1
+            fi
+          done
