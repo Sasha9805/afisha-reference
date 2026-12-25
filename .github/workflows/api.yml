@@ -226,7 +226,7 @@ jobs:
 
   # one table from several machines: files come as artifacts, a value as an output
   report:
-    if: always() && needs.changes.outputs.api == 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.api == 'true' }} # after red jobs too, but not after a cancel
     needs: [changes, static, contract, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -246,7 +246,8 @@ jobs:
           CONTRACT_PATHS: ${{ needs.contract.outputs.paths }}
         run: node .github/scripts/report.mjs reports >> "$GITHUB_STEP_SUMMARY"
 
-  # the required check of this workflow. It always runs and always answers.
+  # the required check of this workflow. It always runs and always answers: `always()` stays
+  # here, because a skipped required check counts as passed.
   # The name differs from `web-gate`: a branch rule knows a check only by the name of its job
   api-gate:
     if: always()
