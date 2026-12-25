@@ -5,6 +5,14 @@ variables {
   alert_email = "you@example.com"
 }
 
+# the only question to AWS in this stack, answered here
+override_data {
+  target = data.aws_ec2_managed_prefix_list.cloudfront
+  values = {
+    id = "pl-0123456789abcdef0"
+  }
+}
+
 run "everything_has_the_project_tag" {
   command = plan
 

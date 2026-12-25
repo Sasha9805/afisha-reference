@@ -13,3 +13,8 @@ output "private_subnet_ids" {
   description = "Subnets without it: the database, the cache"
   value       = module.network.private_subnet_ids
 }
+
+output "security_group_ids" {
+  description = "alb, api, db, cache -> the id of the group"
+  value       = { for key, group in aws_security_group.this : key => group.id }
+}
