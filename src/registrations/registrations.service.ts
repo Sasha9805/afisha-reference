@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import type { AuthUser } from '../auth/auth-user.js';
@@ -10,10 +11,10 @@ import { Clock } from '../common/clock.js';
 import { violatedConstraint } from '../db/violated-constraint.js';
 import { Event } from '../events/entities/event.entity.js';
 import { EventsService } from '../events/events.service.js';
-import { NotificationsService } from '../notifications/notifications.service.js';
 import type { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { Registration, UQ_USER_EVENT } from './entities/registration.entity.js';
+import { RegistrationCreated } from './registration.events.js';
 
 @Injectable()
 export class RegistrationsService {
@@ -23,7 +24,7 @@ export class RegistrationsService {
     private readonly registrations: Repository<Registration>,
     private readonly users: UsersService,
     private readonly events: EventsService,
-    private readonly notifications: NotificationsService,
+    private readonly emitter: EventEmitter2,
     private readonly clock: Clock,
   ) {}
 
@@ -34,7 +35,11 @@ export class RegistrationsService {
     await this.events.findOne(eventId, { id, role }); // a draft of others is 404
     const user = await this.users.findOne(id);
     const registration = await this.takeSeat(eventId, user);
-    await this.notifications.registrationCreated(registration.id);
+    // after the transaction: now the row is visible for everybody
+    this.emitter.emit(
+      RegistrationCreated.event,
+      new RegistrationCreated(registration.id, eventId),
+    );
     return registration;
   }
 

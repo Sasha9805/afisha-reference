@@ -8,6 +8,7 @@ import {
 import { ConfigModule } from '@nestjs/config';
 import type { ConfigType } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { RateLimitGuard } from './auth/rate-limit.guard.js';
@@ -46,8 +47,8 @@ import { NotificationsModule } from './notifications/notifications.module.js';
       }),
     }),
     ThrottlerModule.forRoot(throttling),
+    EventEmitterModule.forRoot(),
     NotificationsModule.forRootAsync({
-      isGlobal: true,
       inject: [mailConfig.KEY],
       useFactory: (mail: ConfigType<typeof mailConfig>) => mail,
     }),

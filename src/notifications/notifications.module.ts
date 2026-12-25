@@ -9,12 +9,14 @@ import {
   NOTIFICATIONS_OPTIONS,
 } from './notifications.module-definition.js';
 import type { NotificationsOptions } from './notifications.options.js';
+import { NotificationsListener } from './notifications.listener.js';
 import { NotificationsService } from './notifications.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Registration])],
   providers: [
     NotificationsService,
+    NotificationsListener,
     {
       provide: Mailer,
       inject: [NOTIFICATIONS_OPTIONS],
@@ -22,6 +24,5 @@ import { NotificationsService } from './notifications.service.js';
         outbox ? new FileMailer(from, outbox, delayMs) : new LogMailer(),
     },
   ],
-  exports: [NotificationsService],
 })
 export class NotificationsModule extends ConfigurableModuleClass {}

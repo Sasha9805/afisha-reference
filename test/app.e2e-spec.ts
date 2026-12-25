@@ -250,6 +250,8 @@ describe('App (e2e)', () => {
         .set('Authorization', ann.bearer)
         .expect(200);
       await register(people[1]).expect(201);
+      // the letter goes after the answer, so the test waits for it
+      await vi.waitFor(() => expect(send).toHaveBeenCalled());
       expect(send).toHaveBeenCalledExactlyOnceWith({
         to: 'guest-2@example.com',
         subject: 'You are on the list: One seat only',
