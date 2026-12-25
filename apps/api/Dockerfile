@@ -28,5 +28,10 @@ COPY package.json ./
 RUN mkdir -p var/uploads && chown -R node:node var
 USER node
 EXPOSE 3000
+# which commit is inside: GET /health shows it. At the end of the file, because the value
+# is new in every build, and a changed line spoils the cache of everything below it
+ARG GIT_SHA=local
+ENV GIT_SHA=$GIT_SHA
+LABEL org.opencontainers.image.revision=$GIT_SHA
 # not `npm start`: node itself must get SIGTERM
 CMD ["node", "dist/main"]

@@ -33,6 +33,12 @@ export class Env {
   @Max(65535)
   PORT: number = 3000;
 
+  // the commit this code was built from. The Dockerfile writes it, not a person,
+  // so it is not in .env.example
+  @IsString()
+  @IsNotEmpty()
+  GIT_SHA: string = 'local';
+
   // after SIGTERM: how long to answer «not ready» before the port is closed
   @Type(() => Number)
   @IsInt()

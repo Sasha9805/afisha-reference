@@ -27,6 +27,6 @@ describe('Health (e2e)', () => {
     const server = app.getHttpServer();
     await request(server).get('/health/ready').expect(503);
     const { body } = await request(server).get('/health').expect(200);
-    expect(body.status).toBe('ok');
+    expect(body).toMatchObject({ status: 'ok', commit: 'local' });
   });
 });

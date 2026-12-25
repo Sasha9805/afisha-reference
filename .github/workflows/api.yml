@@ -157,6 +157,8 @@ jobs:
           push: false
           load: true # give the image to the Docker of this machine
           tags: afisha-api:ci
+          build-args: GIT_SHA=${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max # max: the layers of the stages that are thrown away too
       - name: Size of the image
@@ -168,6 +170,16 @@ jobs:
             docker history --format '{{.Size}}\t{{.CreatedBy}}' afisha-api:ci | grep -v '^0B'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: The image as a file, for the job `publish`
+        if: github.ref == 'refs/heads/main'
+        run: docker save --output image.tar afisha-api:ci
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: api-image
+          path: image.tar
+          if-no-files-found: error
+          retention-days: 1 # `publish` takes it in a minute, then the registry keeps it
 
   # one table from several machines: files come as artifacts, a value as an output
   report:
@@ -223,3 +235,50 @@ jobs:
               exit 1
             fi
           done
+
+  # what lies in the registry was checked: only main, only after the gate, no second build
+  publish:
+    needs: [changes, api-gate]
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write # to push to ghcr.io; the other jobs cannot
+    defaults:
+      run:
+        working-directory: . # nothing is checked out here
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: api-image
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }} # lives as long as this job
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: names
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/afisha-api
+          flavor: latest=false
+          tags: |
+            type=sha
+            type=ref,event=branch
+      - name: Push the image
+        env:
+          TAGS: ${{ steps.names.outputs.tags }}
+        run: |
+          docker load --input image.tar
+          for tag in $TAGS; do
+            docker tag afisha-api:ci "$tag"
+            docker push "$tag"
+          done
+          # a tag is a label and can move; the digest is the image itself
+          digest=$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')
+          {
+            echo '### Published'
+            echo '```'
+            echo "$TAGS"
+            echo "${tag%:*}@$digest"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
