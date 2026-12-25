@@ -9,6 +9,7 @@ One repository, several applications around one API: events and sign-ups.
 | `apps/mobile` | the mobile application: React Native, Android only |
 | `deploy` | a server in one file and the scripts for it |
 | `.github` | what GitHub does by itself after a push |
+| `docs` | the checklist of the pipeline; the same pipeline in other systems |
 
 ## Rules of the repository
 
@@ -27,7 +28,6 @@ A clone does not bring them, a person makes them once on GitHub. The values of s
 | `API_URL` | environment `mobile-release` | variable | the job `build` of `release-mobile.yml` |
 | `AFISHA_KEYSTORE_BASE64`, `AFISHA_KEYSTORE_PASSWORD`, `AFISHA_KEY_ALIAS`, `AFISHA_KEY_PASSWORD` | environment `mobile-release` | secrets, the key of the application | the job `build` of `release-mobile.yml` |
 | «Allow auto-merge» | repository | switch | `dependabot-merge.yml` |
-| `LAB_PLACE`, `LAB_SECRET` | repository and environment `lab` | variable and secret, test values | `lab-secrets.yml` |
 
 `GITHUB_TOKEN` is not in the list: GitHub makes a new one for every job, and it dies with the job.
 
