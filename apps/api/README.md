@@ -54,3 +54,4 @@ docker compose --env-file .env.production.local -f compose.prod.yaml up -d --bui
 
 Migrations run by themselves before the start. The first admin is made by hand in the table `users`. `GET /health` is «alive», `GET /health/ready` is «ready».
 
+
