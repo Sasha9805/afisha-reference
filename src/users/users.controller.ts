@@ -24,6 +24,6 @@ export class UsersController {
 
   @Get(':id')
   findOne(@Param('id', ParseIdPipe) id: number) {
-    return this.usersService.findOne(id);
+    return this.usersService.findProfile(id);
   }
 }

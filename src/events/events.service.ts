@@ -9,6 +9,8 @@ import type { ConfigType } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { And, LessThanOrEqual, MoreThan, Repository } from 'typeorm';
 import { Clock } from '../common/clock.js';
+import { escapeLike } from '../common/escape-like.js';
+import type { Page } from '../common/page.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQuery } from './dto/list-events.query.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
@@ -39,14 +41,35 @@ export class EventsService {
     return this.events.save(event);
   }
 
-  async findAll(query: ListEventsQuery): Promise<Event[]> {
-    const { status, limit } = query;
-    return this.events.find({
-      where: status ? { status } : {},
-      relations: { organizer: true },
-      order: { id: 'ASC' },
-      take: limit,
-    });
+  async findAll(query: ListEventsQuery): Promise<Page<Event>> {
+    const { status, organizerId, q, from, to, sort, page, limit } = query;
+    const builder = this.events
+      .createQueryBuilder('event')
+      .innerJoinAndSelect('event.organizer', 'organizer');
+
+    if (status) builder.andWhere('event.status = :status', { status });
+    if (organizerId) {
+      builder.andWhere('organizer.id = :organizerId', { organizerId });
+    }
+    if (from) builder.andWhere('event.startsAt >= :from', { from });
+    if (to) builder.andWhere('event.startsAt < :to', { to });
+    if (q) {
+      // keep the brackets around OR: AND is stronger
+      builder.andWhere(
+        '(event.title ILIKE :pattern OR event.description ILIKE :pattern)',
+        { pattern: `%${escapeLike(q)}%` },
+      );
+    }
+
+    const direction = sort.startsWith('-') ? 'DESC' : 'ASC';
+    const [items, total] = await builder
+      .orderBy(`event.${sort.replace('-', '')}`, direction)
+      .addOrderBy('event.id', 'ASC') // equal values must not jump between pages
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    return { items, count: items.length, total, page, limit };
   }
 
   async findUpcoming(days: number): Promise<Event[]> {

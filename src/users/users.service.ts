@@ -15,13 +15,32 @@ export class UsersService {
     return this.users.save(this.users.create(dto));
   }
 
+  // the user and only the published events of this user
+  async findProfile(id: number): Promise<User> {
+    const user = await this.users
+      .createQueryBuilder('user')
+      .leftJoinAndSelect(
+        'user.events',
+        'event',
+        'event.status = :status', // a condition of the JOIN, not of WHERE
+        { status: 'published' },
+      )
+      .where('user.id = :id', { id })
+      .orderBy('event.startsAt', 'ASC')
+      .getOne();
+    if (!user) throw this.notFound(id);
+    return user;
+  }
+
   async findOne(id: number): Promise<User> {
     const user = await this.users.findOneBy({ id });
-    if (!user) {
-      throw new NotFoundException(`User ${id} not found`, {
-        errorCode: 'USER_NOT_FOUND',
-      });
-    }
+    if (!user) throw this.notFound(id);
     return user;
+  }
+
+  private notFound(id: number): NotFoundException {
+    return new NotFoundException(`User ${id} not found`, {
+      errorCode: 'USER_NOT_FOUND',
+    });
   }
 }

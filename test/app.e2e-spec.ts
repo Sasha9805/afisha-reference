@@ -80,7 +80,13 @@ describe('App (e2e)', () => {
     expect(created.body).not.toHaveProperty('internalNote');
 
     const list = await request(server).get('/events').expect(200);
-    expect(list.body).toEqual({ items: [created.body], count: 1 });
+    expect(list.body).toEqual({
+      items: [created.body],
+      count: 1,
+      total: 1,
+      page: 1,
+      limit: 20,
+    });
   });
 
   it('takes the limit from .env.test', async () => {
@@ -116,6 +122,43 @@ describe('App (e2e)', () => {
 
     const one = await request(server).get('/events/1').expect(200);
     expect(one.body.organizer).toEqual({ id: 1, name: 'Ann' });
+  });
+
+  it('/events gives pages, filters and sorting', async () => {
+    const server = app.getHttpServer();
+    for (const [title, day] of [
+      ['React night', '03'],
+      ['100% TypeScript', '01'],
+      ['Nest evening', '02'],
+    ]) {
+      await request(server)
+        .post('/events')
+        .set('X-User-Id', '1')
+        .send({
+          title,
+          description: 'Talks and pizza',
+          startsAt: `2099-02-${day}T18:00:00Z`,
+          capacity: 30,
+        })
+        .expect(201);
+    }
+    const titles = async (query: string) => {
+      const { body } = await request(server)
+        .get(`/events?${query}`)
+        .expect(200);
+      const items = body.items as { title: string }[];
+      return [items.map(({ title }) => title), body.total];
+    };
+
+    expect(await titles('limit=2')).toEqual([
+      ['100% TypeScript', 'Nest evening'],
+      3,
+    ]);
+    expect(await titles('limit=2&page=2')).toEqual([['React night'], 3]);
+    expect(await titles('sort=-title&limit=1')).toEqual([['React night'], 3]);
+    expect(await titles('q=0%25')).toEqual([['100% TypeScript'], 1]);
+    expect(await titles('from=2099-02-03')).toEqual([['React night'], 1]);
+    await request(server).get('/events?sort=password').expect(400);
   });
 
   afterEach(async () => {

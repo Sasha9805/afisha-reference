@@ -41,7 +41,6 @@ export class EventsController {
   }
 
   @Get()
-  @UseInterceptors(ListInterceptor)
   findAll(@Query() query: ListEventsQuery) {
     return this.eventsService.findAll(query);
   }
