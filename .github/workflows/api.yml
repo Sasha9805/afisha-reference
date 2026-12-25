@@ -22,7 +22,36 @@ defaults:
     working-directory: apps/api
 
 jobs:
+  # `paths` above decides if the workflow starts; this job decides what it does
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # the list of changed files of a pull request
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      contract: ${{ steps.filter.outputs.contract }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - '.nvmrc'
+              - '.github/workflows/api.yml'
+              - '.github/workflows/reusable-node.yml'
+              - '.github/actions/**'
+              - '.github/scripts/**'
+            contract:
+              - 'apps/api/openapi.json'
+
   static:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     uses: ./.github/workflows/reusable-node.yml
     with:
       app: apps/api
@@ -30,6 +59,8 @@ jobs:
       node-versions: '[24, 26]'
 
   contract:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     outputs:
       paths: ${{ steps.count.outputs.paths }}
@@ -44,6 +75,10 @@ jobs:
           app: apps/api
       - name: openapi.json is the same as the code
         run: npm run openapi:check
+      - name: The contract has changed
+        if: needs.changes.outputs.contract == 'true'
+        run: |
+          echo '`openapi.json` has changed: every client (web, mobile) must be checked too' >> "$GITHUB_STEP_SUMMARY"
       - name: Count the paths
         id: count
         run: echo "paths=$(node -p "Object.keys(require('./openapi.json').paths).length")" >> "$GITHUB_OUTPUT"
@@ -95,8 +130,8 @@ jobs:
 
   # one table from several machines: files come as artifacts, a value as an output
   report:
-    if: always()
-    needs: [static, contract, e2e]
+    if: always() && needs.changes.outputs.api == 'true'
+    needs: [changes, static, contract, e2e]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -117,21 +152,30 @@ jobs:
   # the only required check of the branch rule. It always runs and always answers
   gate:
     if: always()
-    needs: [static, contract, e2e]
+    needs: [changes, static, contract, e2e]
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: . # nothing is checked out here, there is no apps/api
     steps:
-      - name: Every job before this one is green
+      - name: Every job is green, or there was nothing to do
         env:
           NEEDS: ${{ toJSON(needs) }}
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+          API: ${{ needs.changes.outputs.api }}
+          RESULTS: ${{ needs.static.result }} ${{ needs.contract.result }} ${{ needs.e2e.result }}
         run: |
           echo "$NEEDS"
+          if [ "$CHANGES" != success ]; then
+            echo "::error::we do not know what has changed: $CHANGES"
+            exit 1
+          fi
+          # `skipped` is fine only if the API was not touched
+          expected=success
+          if [ "$API" = false ]; then expected=skipped; fi
           for result in $RESULTS; do
-            if [ "$result" != success ]; then
-              echo "::error::not every job is green: $RESULTS"
+            if [ "$result" != "$expected" ]; then
+              echo "::error::expected $expected, got: $RESULTS"
               exit 1
             fi
           done
