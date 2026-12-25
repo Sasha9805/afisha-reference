@@ -8,8 +8,8 @@ locals {
   names = { for key, bucket in var.buckets : key => "afisha-sandbox-${key}-${var.suffix}" }
 }
 
-# one block, a bucket for every key: aws_s3_bucket.box["drafts"], aws_s3_bucket.box["notes"]
-resource "aws_s3_bucket" "box" {
+# one block, a bucket for every key: aws_s3_bucket.store["drafts"], aws_s3_bucket.store["notes"]
+resource "aws_s3_bucket" "store" {
   for_each = var.buckets
 
   bucket = local.names[each.key]
@@ -19,7 +19,7 @@ resource "aws_s3_bucket" "box" {
 resource "aws_s3_bucket_versioning" "box" {
   for_each = { for key, bucket in var.buckets : key => bucket if bucket.versioned }
 
-  bucket = aws_s3_bucket.box[each.key].id
+  bucket = aws_s3_bucket.store[each.key].id
 
   versioning_configuration {
     status = "Enabled"
@@ -53,6 +53,6 @@ data "aws_iam_policy_document" "only_https" {
 resource "aws_s3_bucket_policy" "box" {
   for_each = var.buckets
 
-  bucket = aws_s3_bucket.box[each.key].id
+  bucket = aws_s3_bucket.store[each.key].id
   policy = data.aws_iam_policy_document.only_https[each.key].json
 }

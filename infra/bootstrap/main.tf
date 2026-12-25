@@ -3,6 +3,11 @@
 # So its state is a file next to this one
 resource "aws_s3_bucket" "state" {
   bucket = "afisha-tfstate-${var.suffix}"
+
+  # a plan that deletes this bucket is an error. To remove it for real, delete these lines first
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # every write keeps the version before it: the way back after a broken state
