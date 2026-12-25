@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # an action is pinned to a commit and never changes by itself: Dependabot brings the new
+  # commit and the new version in the comment
+  - package-ecosystem: github-actions
+    directories: # `/` is .github/workflows and nothing deeper
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    # a stolen version is usually found in days: a week of waiting costs nothing
+    cooldown:
+      default-days: 7

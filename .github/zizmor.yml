@@ -1,0 +1,5 @@
+rules:
+  # zizmor wants `uses: $/...` for our own files, actionlint 1.7.12 calls this form an error.
+  # With `./` actionlint also checks the names of the inputs. Look again when it has a new version
+  self-repository:
+    disable: true
