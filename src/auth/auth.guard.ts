@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { requestOf } from '../common/request-of.js';
 import type { AuthUser } from './auth-user.js';
 import { IS_AUTH_OPTIONAL } from './optional-auth.decorator.js';
 import { IS_PUBLIC } from './public.decorator.js';
@@ -21,7 +22,7 @@ export class AuthGuard implements CanActivate {
     if (context.getType() === 'ws') return true;
     if (this.isMarked(IS_PUBLIC, context)) return true;
 
-    const request = context.switchToHttp().getRequest<RequestWithUser>();
+    const request: RequestWithUser = requestOf(context);
     const isGuest = !request.get('authorization');
     if (isGuest && this.isMarked(IS_AUTH_OPTIONAL, context)) return true;
 

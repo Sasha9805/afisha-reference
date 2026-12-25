@@ -1,0 +1,40 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type Event {
+  capacity: Int!
+  coverUrl: String
+  description: String!
+  id: ID!
+  organizer: Person!
+  startsAt: DateTime!
+  status: EventStatus!
+  title: String!
+}
+
+type EventPage {
+  items: [Event!]!
+  total: Int!
+}
+
+enum EventStatus {
+  cancelled
+  draft
+  published
+}
+
+type Person {
+  id: ID!
+  name: String!
+}
+
+type Query {
+  event(id: ID!): Event
+  events(limit: Int! = 20, page: Int! = 1, q: String, status: EventStatus): EventPage!
+}

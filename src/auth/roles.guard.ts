@@ -5,6 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { requestOf } from '../common/request-of.js';
 import type { RequestWithUser } from './auth.guard.js';
 import { Roles } from './roles.decorator.js';
 
@@ -20,7 +21,7 @@ export class RolesGuard implements CanActivate {
     ]);
     if (!roles) return true;
 
-    const { user } = context.switchToHttp().getRequest<RequestWithUser>();
+    const { user } = requestOf(context) as RequestWithUser;
     if (user && roles.includes(user.role)) return true;
     throw new ForbiddenException(`Only for: ${roles.join(', ')}`, {
       errorCode: 'ROLE_NOT_ALLOWED',

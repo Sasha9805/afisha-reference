@@ -30,6 +30,7 @@ import { notifierConfig } from './config/notifier.config.js';
 import { redisConfig } from './config/redis.config.js';
 import { scheduleConfig } from './config/schedule.config.js';
 import { uploadsConfig } from './config/uploads.config.js';
+import { GqlModule } from './graphql/graphql.module.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -96,6 +97,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     RegistrationsModule,
     SeatsModule,
     AuthModule,
+    GqlModule,
   ],
   providers: [
     // useExisting, not useClass: under its own name a test can replace it
