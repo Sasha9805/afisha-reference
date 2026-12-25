@@ -32,9 +32,11 @@ resource "aws_instance" "this" {
   tags        = { Name = "afisha-server" }
   volume_tags = { Name = "afisha-server", Project = "afisha" } # default_tags do not reach a disk
 
-  # a new Amazon Linux comes every two weeks. Without this line it would replace the server with its data
+  # a new Amazon Linux comes every two weeks. Without `ami` here it would replace the server with its data.
+  # A stopped server has no public address, the provider reads that as "false" and also wants a new server,
+  # so the second name keeps `make server` quiet while the server is stopped
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, associate_public_ip_address]
   }
 }
 
