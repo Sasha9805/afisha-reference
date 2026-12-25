@@ -1,5 +1,5 @@
 # base: what costs cents and stays. The network now; later the registry of images,
-# roles, buckets, the budget
+# roles, buckets. The budget is in budget.tf
 module "network" {
   source = "../modules/network"
 

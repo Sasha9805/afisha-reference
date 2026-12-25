@@ -5,7 +5,7 @@ The cloud of afisha, in Terraform.
 | Folder | What | State | Life |
 |---|---|---|---|
 | `bootstrap` | the bucket for the states of the others | a file on your computer | once |
-| `base` | what costs cents: the network now, more later | `base/terraform.tfstate` in the bucket | stays |
+| `base` | what costs cents: the network and the budget now, more later | `base/terraform.tfstate` in the bucket | stays |
 | `app` | what costs by the hour | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
 | `modules/network` | our own module, `base` calls it | none: a module has no state | |
 
@@ -28,6 +28,7 @@ cp terraform.tfvars.example terraform.tfvars      # your own suffix
 terraform init && terraform apply
 cp ../backend.hcl.example ../backend.hcl          # the name that apply has printed
 cp ../app/terraform.tfvars.example ../app/terraform.tfvars   # the same name
+cp ../base/terraform.tfvars.example ../base/terraform.tfvars # your address
 ```
 
 Keep `infra/bootstrap/terraform.tfstate`: it is only on this computer.
@@ -40,3 +41,16 @@ make up       # apply what costs by the hour
 make down     # destroy it
 make left     # what is still in the account
 ```
+
+## Something was made by hand: how to take it over
+
+One time, in the stack where it belongs. For the budget, a file `infra/base/imports.tf`:
+
+```hcl
+import {
+  to = aws_budgets_budget.monthly
+  id = "123456789012:afisha-monthly" # your account : the name
+}
+```
+
+`make base`, read the plan (`1 to import`, nothing to destroy), say `yes`, then delete the file: a test with a mocked provider does not accept an `import`. If there is no such budget in the account, no file is needed: Terraform makes one.
