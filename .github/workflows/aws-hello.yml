@@ -1,0 +1,23 @@
+name: aws-hello
+
+# by hand: does the way from GitHub to AWS work? Changes nothing
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  who-am-i:
+    if: vars.AWS_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write # to ask GitHub for the signed paper. It writes nothing anywhere
+    environment: prod # the role believes only this environment
+    steps:
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/afisha-ci-deploy
+          aws-region: eu-central-1
+      - name: Who am I
+        run: aws sts get-caller-identity --query Arn --output text

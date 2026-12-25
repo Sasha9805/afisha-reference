@@ -3,7 +3,8 @@ mock_provider "aws" {
 }
 
 variables {
-  alert_email = "you@example.com"
+  alert_email       = "you@example.com"
+  github_repository = "repo:me@123/afisha@456"
 }
 
 override_data {

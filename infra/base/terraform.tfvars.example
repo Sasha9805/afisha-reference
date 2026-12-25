@@ -1,5 +1,8 @@
 # copy to terraform.tfvars: Terraform reads that name by itself, git does not take it
 alert_email = "you@example.com"
 
+# gh api repos/{owner}/{repo}/actions/oidc/customization/sub
+github_repository = "repo:<user>@<number>/<repository>@<number>"
+
 # a name of our own, if there is one: docs/domain.md
 # domain = { name = "afisha.example", delegated = false }

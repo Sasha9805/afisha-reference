@@ -1,8 +1,9 @@
 # The real provider, but offline: a mock knows nothing about `default_tags`.
 # There is no `provider` block here on purpose: it would replace ours, and the test would test itself
 variables {
-  offline     = true
-  alert_email = "you@example.com"
+  offline           = true
+  alert_email       = "you@example.com"
+  github_repository = "repo:me@123/afisha@456"
 }
 
 run "everything_has_the_project_tag" {

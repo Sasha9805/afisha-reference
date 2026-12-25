@@ -28,3 +28,9 @@ mock_resource "aws_sesv2_email_identity" {
     arn = "arn:aws:ses:eu-central-1:123456789012:identity/you@example.com"
   }
 }
+
+mock_resource "aws_iam_openid_connect_provider" {
+  defaults = {
+    arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+  }
+}

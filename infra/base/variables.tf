@@ -14,6 +14,16 @@ variable "alert_email" {
   }
 }
 
+variable "github_repository" {
+  description = "How GitHub calls this repository in its signed paper: repo:<user>@<number>/<name>@<number>"
+  type        = string
+
+  validation {
+    condition     = can(regex("^repo:[^/:*]+/[^/:*]+$", var.github_repository))
+    error_message = "Something like repo:me@123/afisha@456 is expected, without stars. infra/README.md says where to see it."
+  }
+}
+
 variable "domain" {
   description = "A name of our own, not required. `delegated`: the seller of the name already knows our name servers"
   type        = object({ name = string, delegated = bool })

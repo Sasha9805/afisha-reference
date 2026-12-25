@@ -3,7 +3,8 @@ mock_provider "aws" {
 }
 
 variables {
-  alert_email = "you@example.com"
+  alert_email       = "you@example.com"
+  github_repository = "repo:me@123/afisha@456"
 }
 
 run "the_question_goes_to_our_log" {

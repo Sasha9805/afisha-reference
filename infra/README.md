@@ -74,6 +74,16 @@ make deploy DIGEST=sha256:...    # the migrations, then the API and the worker; 
 
 Terraform makes the services, but does not move them to another image: after the first `make up` only `make deploy` does. The same is true for a variable of the container: `make up` writes a new revision of the text, `make deploy` with the same digest brings it to the service.
 
+## GitHub
+
+`base/pipeline.tf` lets the pipeline of this repository in, without keys. AWS must know the exact name of the repository, as GitHub writes it (with the numbers: a name can be taken over after you leave it, a number cannot):
+
+```bash
+gh api 'repos/{owner}/{repo}/actions/oidc/customization/sub'   # the beginning of `sub`: into base/terraform.tfvars
+```
+
+The other half is on GitHub: the table «Settings that are not in git» in the `README.md` of the root. Check: `gh workflow run aws-hello.yml`.
+
 ## The web page
 
 ```bash
