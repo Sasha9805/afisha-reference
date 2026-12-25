@@ -87,6 +87,29 @@ run "who_puts_the_page_cannot_touch_the_rest" {
   }
 }
 
+# everybody who can open a pull request is inside this role
+run "a_pull_request_only_reads" {
+  command = apply
+
+  assert {
+    condition = join(" ", sort(flatten([
+      for s in jsondecode(aws_iam_role_policy.ci_plan.policy).Statement : s.Action
+    ]))) == "ec2:DescribeManagedPrefixLists ec2:GetManagedPrefixListEntries s3:GetObject s3:ListBucket secretsmanager:GetRandomPassword"
+    error_message = "The code of a pull request, which nobody has read, can do more than plan."
+  }
+
+  # `plans/` is what a person approves
+  assert {
+    condition     = !strcontains(aws_iam_role_policy.ci_plan.policy, "plans/") && strcontains(aws_iam_role_policy.ci_plan_main.policy, "plans/")
+    error_message = "A pull request could change the approved plan and become an administrator."
+  }
+
+  assert {
+    condition     = strcontains(aws_iam_role.ci_apply.assume_role_policy, "repo:me@123/afisha@456:environment:infra\"") && strcontains(aws_iam_role.ci_plan.assume_role_policy, "repo:me@123/afisha@456:pull_request\"")
+    error_message = "The administrator is reached without the approval."
+  }
+}
+
 run "a_star_is_not_a_repository" {
   command = plan
 

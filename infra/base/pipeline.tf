@@ -11,6 +11,11 @@ locals {
     push   = "ref:refs/heads/main" # a job without an environment: then the branch stands there
     deploy = "environment:prod"
     web    = "environment:prod-web"
+
+    # any branch, before anybody has read it: the smallest rights (pipeline-terraform.tf)
+    plan      = "pull_request"
+    plan-main = "ref:refs/heads/main"
+    apply     = "environment:infra"
   }
 
   # Without the line about `sub` every repository on GitHub could put on our roles.

@@ -28,8 +28,11 @@ A clone does not bring them, a person makes them once on GitHub. The values of s
 | `API_URL` | environment `github-pages` | variable | the job `deploy` of `web.yml` |
 | `API_URL` | environment `mobile-release` | variable | the job `build` of `release-mobile.yml` |
 | `AFISHA_KEYSTORE_BASE64`, `AFISHA_KEYSTORE_PASSWORD`, `AFISHA_KEY_ALIAS`, `AFISHA_KEY_PASSWORD` | environment `mobile-release` | secrets, the key of the application | the job `build` of `release-mobile.yml` |
-| `AWS_READY` | repository | variable, `true`: there is a cloud. Empty: the jobs about AWS are skipped | `aws-hello.yml`, the jobs `ecr` and `deploy` of `api.yml`, `deploy-aws` of `web.yml` |
+| `AWS_READY` | repository | variable, `true`: there is a cloud. Empty: the jobs about AWS are skipped | `aws-hello.yml`, the jobs `ecr` and `deploy` of `api.yml`, `deploy-aws` of `web.yml`, `infra.yml` |
 | `AWS_ACCOUNT_ID` | repository | secret: it is not a key, but the logs of a public repository are open | the same |
+| `ALERT_EMAIL` | repository | secret: a personal address | `infra.yml` |
+| `OIDC_REPOSITORY`, `STATE_BUCKET`, `DOMAIN` | repository | variables, the same values as in `infra/base/terraform.tfvars` and `infra/backend.hcl`. No domain: do not make it | `infra.yml` |
+| environment `infra`: only `main`, and an approval («Required reviewers») | repository | rule. Without it every merge becomes an administrator of the cloud | the job `apply` of `infra.yml` |
 | environments `prod` and `prod-web`: only the branch `main` | repository | rule: the roles in AWS believe the name of the environment | AWS |
 | «Allow auto-merge» | repository | switch | `dependabot-merge.yml` |
 

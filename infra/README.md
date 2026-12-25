@@ -88,6 +88,12 @@ gh api 'repos/{owner}/{repo}/actions/oidc/customization/sub'   # the beginning o
 
 The other half is on GitHub: the table «Settings that are not in git» in the `README.md` of the root. Check: `gh workflow run aws-hello.yml`.
 
+## Who runs `apply`
+
+`base`: the pipeline. A pull request shows the plan on the page of the run, after the merge the same workflow makes the plan again and waits for an approval, then applies exactly it. The first time, and everything about `base/pipeline*.tf` that has locked the pipeline out, is `make base` by hand.
+
+`app`: always a person. It is made and destroyed every session, and it costs by the hour.
+
 ## The web page
 
 ```bash
