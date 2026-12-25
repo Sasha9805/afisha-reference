@@ -3,11 +3,14 @@ import { OnEvent } from '@nestjs/event-emitter';
 import {
   ConnectedSocket,
   MessageBody,
+  type OnGatewayConnection,
+  type OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
+import { type AuthSocket, SocketAuth } from '../auth/socket-auth.js';
 import { WsExceptionsFilter } from '../common/ws-exceptions.filter.js';
 import { EventChanged } from '../events/event-changed.js';
 import {
@@ -18,14 +21,27 @@ import { RegistrationsService } from '../registrations/registrations.service.js'
 import { WatchSeatsDto } from './dto/watch-seats.dto.js';
 
 const room = (eventId: number) => `event:${eventId}`;
+const userRoom = (userId: number) => `user:${userId}`;
 
 @UseFilters(new WsExceptionsFilter())
 @WebSocketGateway({ namespace: 'seats' })
-export class SeatsGateway {
+export class SeatsGateway implements OnGatewayInit, OnGatewayConnection {
   @WebSocketServer()
   private readonly server: Namespace;
 
-  constructor(private readonly registrations: RegistrationsService) {}
+  constructor(
+    private readonly registrations: RegistrationsService,
+    private readonly auth: SocketAuth,
+  ) {}
+
+  afterInit(server: Namespace) {
+    this.auth.protect(server);
+  }
+
+  // all devices of one person are in one room
+  async handleConnection(socket: AuthSocket) {
+    await socket.join(userRoom(socket.data.user.id));
+  }
 
   // the returned value is the answer to this message (acknowledgement)
   @SubscribeMessage('watch')
@@ -62,6 +78,16 @@ export class SeatsGateway {
       watchers.emit('closed', { eventId });
       watchers.socketsLeave(room(eventId));
     }
+  }
+
+  // signed up on the phone, and the tablet knows
+  @OnEvent(RegistrationCreated.event)
+  @OnEvent(RegistrationCancelled.event)
+  tellOwner(event: RegistrationCreated | RegistrationCancelled): void {
+    this.server.to(userRoom(event.userId)).emit('my-registration', {
+      eventId: event.eventId,
+      registered: event instanceof RegistrationCreated,
+    });
   }
 
   private async seats(eventId: number) {

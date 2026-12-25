@@ -5,11 +5,15 @@ export class RegistrationCreated {
   constructor(
     readonly registrationId: number,
     readonly eventId: number,
+    readonly userId: number,
   ) {}
 }
 
 export class RegistrationCancelled {
   static readonly event = 'registration.cancelled';
 
-  constructor(readonly eventId: number) {}
+  constructor(
+    readonly eventId: number,
+    readonly userId: number,
+  ) {}
 }

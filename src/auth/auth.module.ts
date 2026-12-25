@@ -14,6 +14,7 @@ import { Session } from './entities/session.entity.js';
 import { PasswordService } from './password.service.js';
 import { RolesGuard } from './roles.guard.js';
 import { SessionsService } from './sessions.service.js';
+import { SocketAuth } from './socket-auth.js';
 import { TokenService } from './token.service.js';
 
 @Module({
@@ -38,10 +39,12 @@ import { TokenService } from './token.service.js';
     PasswordService,
     TokenService,
     SessionsService,
+    SocketAuth,
     // for the whole app, not for this module only; it lives here, because
     // here is TokenService
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard }, // the order matters
   ],
+  exports: [SocketAuth],
 })
 export class AuthModule {}

@@ -1,6 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, TokenExpiredError } from '@nestjs/jwt';
 import type { AuthUser } from './auth-user.js';
 import { authConfig } from './auth.config.js';
 
@@ -26,9 +26,30 @@ export class TokenService {
     };
   }
 
-  // throws if the signature is wrong or the time is over
-  async verifyAccess(token: string): Promise<AuthUser> {
-    const { sub, role } = await this.jwt.verifyAsync<AccessPayload>(token);
-    return { id: sub, role };
+  // the same rules and the same codes for HTTP and for WebSocket
+  async authenticate(
+    token: string | undefined,
+  ): Promise<{ user: AuthUser; expiresAt: Date }> {
+    if (!token) {
+      throw new UnauthorizedException('Log in first', {
+        errorCode: 'TOKEN_MISSING',
+      });
+    }
+    try {
+      const payload = await this.jwt.verifyAsync<
+        AccessPayload & { exp: number }
+      >(token);
+      return {
+        user: { id: payload.sub, role: payload.role },
+        expiresAt: new Date(payload.exp * 1000),
+      };
+    } catch (error) {
+      // the mobile app must tell «refresh the token» from «log in again»
+      const expired = error instanceof TokenExpiredError;
+      throw new UnauthorizedException(
+        expired ? 'The token has expired' : 'The token is not valid',
+        { errorCode: expired ? 'TOKEN_EXPIRED' : 'TOKEN_INVALID' },
+      );
+    }
   }
 }

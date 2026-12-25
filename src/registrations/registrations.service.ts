@@ -41,7 +41,7 @@ export class RegistrationsService {
     // after the transaction: now the row is visible for everybody
     this.emitter.emit(
       RegistrationCreated.event,
-      new RegistrationCreated(registration.id, eventId),
+      new RegistrationCreated(registration.id, eventId, id),
     );
     return registration;
   }
@@ -91,7 +91,7 @@ export class RegistrationsService {
     }
     this.emitter.emit(
       RegistrationCancelled.event,
-      new RegistrationCancelled(eventId),
+      new RegistrationCancelled(eventId, userId),
     );
   }
 
