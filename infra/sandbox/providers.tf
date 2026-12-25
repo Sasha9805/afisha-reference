@@ -1,5 +1,10 @@
 provider "aws" {
-  region = "eu-central-1"
+  region = var.region
+
+  # goes to every resource by itself: nobody can forget it
+  default_tags {
+    tags = local.tags
+  }
 
   # `-var offline=true`: a plan without an account. Nothing is asked from AWS,
   # and nothing can be created with such a key
