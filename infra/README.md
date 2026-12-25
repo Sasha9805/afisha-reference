@@ -50,13 +50,10 @@ make check    # format, types, linter, tests: no account, no money
 
 ## The image: from GHCR to ECR, the same one
 
-The pipeline has tested one image and printed its digest. It is copied, not built again:
+The pipeline has tested one image and printed its digest. It is copied, not built again: the job `ecr` of `api.yml` does it, or by hand (`docker login ghcr.io` first, if the package is private):
 
 ```bash
-REPO=$(terraform -chdir=infra/base output -raw api_repository_url)
-aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin "${REPO%/*}"
-docker buildx imagetools create --tag "$REPO:sha-<commit>" ghcr.io/<user>/afisha-api@sha256:<digest>
-docker buildx imagetools inspect "$REPO:sha-<commit>"     # the same digest
+infra/scripts/copy-image.sh ghcr.io/<user>/afisha-api@sha256:<digest> sha-<commit>
 ```
 
 ## One container, one time

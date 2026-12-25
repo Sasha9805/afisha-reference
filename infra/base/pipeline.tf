@@ -8,6 +8,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 locals {
   # A role for every kind of work. Who may put it on is the end of the `sub` in the paper of GitHub
   ci_jobs = {
+    push   = "ref:refs/heads/main" # a job without an environment: then the branch stands there
     deploy = "environment:prod"
   }
 

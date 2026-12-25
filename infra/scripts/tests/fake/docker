@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# in place of Docker: writes down what it was asked
+printf 'docker %s\n' "$*" >> "$FAKE_CALLS"
+case "$*" in
+  login*) cat > /dev/null ;;
+  *imagetools\ inspect*) echo "$FAKE_COPIED" ;;
+esac

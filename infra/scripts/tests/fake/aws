@@ -3,6 +3,8 @@
 printf '%s\n' "$*" >> "$FAKE_CALLS"
 arn=arn:aws:ecs:eu-central-1:123456789012
 case "$1 $2" in
+  'ecr describe-repositories') echo 'registry.example/afisha-api' ;;
+  'ecr list-images') echo "${FAKE_THERE:-}" ;;
   'ecs run-task') printf '%b\n' "${FAKE_RUN:-$arn:task/afisha/abc123\tNone}" ;;
   'ecs wait')
     [ "$3" != services-stable ] || exit "${FAKE_STABLE:-0}"

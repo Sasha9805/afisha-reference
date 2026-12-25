@@ -308,6 +308,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       packages: write # to push to ghcr.io; the other jobs cannot
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     defaults:
       run:
         working-directory: . # nothing is checked out here
@@ -329,6 +331,7 @@ jobs:
             type=sha
             type=ref,event=branch
       - name: Push the image
+        id: push
         env:
           TAGS: ${{ steps.names.outputs.tags }}
         run: |
@@ -339,6 +342,7 @@ jobs:
           done
           # a tag is a label and can move; the digest is the image itself
           digest=$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
           {
             echo '### Published'
             echo '```'
@@ -346,3 +350,37 @@ jobs:
             echo "${tag%:*}@$digest"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # the same image goes to the registry inside AWS: tasks take it from there without a password
+  ecr:
+    needs: publish
+    if: vars.AWS_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read # the image may be private
+      id-token: write # AWS believes the signed paper of GitHub, there are no keys
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/afisha-ci-push
+          aws-region: eu-central-1
+      - name: Copy the image, not build it again
+        shell: bash # `pipefail` again: `tee` must not hide a failed copy
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/afisha-api@${{ needs.publish.outputs.digest }}
+        run: |
+          # the address of the registry has the number of the account in it: GitHub hides it, it is a secret
+          infra/scripts/copy-image.sh "${IMAGE,,}" "sha-${GITHUB_SHA::7}" | tee -a "$GITHUB_STEP_SUMMARY"

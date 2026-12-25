@@ -34,6 +34,22 @@ run "only_our_repository_puts_on_the_roles" {
   }
 }
 
+run "who_pushes_an_image_cannot_run_it" {
+  command = apply
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_role_policy.ci_push.policy).Statement : alltrue([for a in flatten([s.Action]) : startswith(a, "ecr:") && !strcontains(a, "Delete") && !strcontains(a, "*")])
+    ])
+    error_message = "The job that only copies an image can do something else."
+  }
+
+  assert {
+    condition     = strcontains(aws_iam_role.ci_push.assume_role_policy, "repo:me@123/afisha@456:ref:refs/heads/main\"")
+    error_message = "A branch that nobody has looked at could fill our registry."
+  }
+}
+
 run "a_star_is_not_a_repository" {
   command = plan
 
