@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [apps/api, apps/web]
+        app: [apps/api, apps/web, apps/mobile]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

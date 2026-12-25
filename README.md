@@ -6,7 +6,7 @@ One repository, several applications around one API: events and sign-ups.
 |---|---|
 | `apps/api` | the API: NestJS, PostgreSQL, Redis. It came with its history from its own repository |
 | `apps/web` | the web page: Vite, React; a folder of files without a server |
-| `apps/mobile` | the mobile application (later) |
+| `apps/mobile` | the mobile application: React Native, Android only |
 | `deploy` | a server in one file and the scripts for it |
 | `.github` | what GitHub does by itself after a push |
 

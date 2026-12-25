@@ -1,0 +1,37 @@
+# afisha-mobile
+
+One screen with the list of events. React Native 0.89 without Expo, Android only: the folder `ios/` of the template was removed.
+
+```bash
+npm ci
+npm run check                                  # everything that needs no Android
+cd android
+./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
+```
+
+## What the computer must have
+
+| What | Version | Where it is written |
+|---|---|---|
+| Node | 26 | `.nvmrc` in the root |
+| JDK | 17 | `JAVA_HOME` |
+| Android SDK Platform, Build-Tools, NDK | 37, 37.0.0, 28.2.13676358 | `android/build.gradle` |
+| CMake | 3.22.1 | the default of React Native |
+| Gradle | 9.4.1 | `android/gradle/wrapper/gradle-wrapper.properties`; `./gradlew` downloads it |
+
+`ANDROID_HOME` says where the SDK is. `android/local.properties` can say the same, but it belongs to one computer and is not in git.
+
+A debug build has no JavaScript inside: it asks Metro (`npm start`) for it. A release build has everything inside.
+
+## The version and the address of the API
+
+`src/build.json` goes into the bundle. In git it says `local` and has no address, so the screen shows examples; the pipeline writes the real values before a build. Everybody who has the APK can read it: no secrets here.
+
+## The contract
+
+`src/api/schema.d.ts` is made from `../api/openapi.json` and is never edited by hand:
+
+```bash
+npm run api:types  # after every change of openapi.json; commit the result
+npm run api:check  # is it fresh?
+```
