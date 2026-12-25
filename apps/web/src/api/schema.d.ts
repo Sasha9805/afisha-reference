@@ -303,7 +303,6 @@ export interface components {
             description: string;
             /** Format: date-time */
             startsAt: string;
-            capacity: number;
             /** @enum {string} */
             status: "draft" | "published" | "cancelled";
             /** Format: date-time */
@@ -367,7 +366,6 @@ export interface components {
             description: string;
             /** Format: date-time */
             startsAt: string;
-            capacity: number;
             /** @enum {string} */
             status: "draft" | "published" | "cancelled";
             /** Format: date-time */
