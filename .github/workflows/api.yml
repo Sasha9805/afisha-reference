@@ -7,6 +7,7 @@ on:
       - 'apps/api/**'
       - '.nvmrc'
       - '.github/workflows/api.yml'
+      - '.github/scripts/**'
   pull_request: # without `paths`: `gate` must report in every pull request
 
 # the token of this run may only read the code
@@ -19,45 +20,87 @@ defaults:
     working-directory: apps/api
 
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: false # nobody pushes from here
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
+      - name: Format
+        run: npx prettier --check src test
       - name: Lint
-        id: lint
         run: npm run lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
       - name: Types
-        id: types
         run: npm run typecheck
+
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # Node 24 is red: we still want to know about Node 26
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
       - name: Unit tests
-        id: unit
-        run: npm test
-      - name: Summary
-        if: always() # a red run needs it most
-        env:
-          LINT: ${{ steps.lint.outcome }}
-          TYPES: ${{ steps.types.outcome }}
-          UNIT: ${{ steps.unit.outcome }}
-        run: |
-          {
-            echo '### Checks of the API'
-            echo
-            echo '| Check | Result | Repeat at home, in `apps/api` |'
-            echo '|---|---|---|'
-            echo "| lint | $LINT | \`npm run lint\` |"
-            echo "| types | $TYPES | \`npm run typecheck\` |"
-            echo "| unit tests | $UNIT | \`npm test\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: npm test -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=report.json
+      - uses: actions/upload-artifact@v7
+        if: always() # the report of a red run is the interesting one
+        with:
+          name: report-unit-node-${{ matrix.node }}
+          path: apps/api/report.json
+          retention-days: 7
+
+  contract:
+    runs-on: ubuntu-latest
+    outputs:
+      paths: ${{ steps.count.outputs.paths }}
+    env:
+      NODE_ENV: test # read .env.test: there is no .env on a clean machine
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - name: openapi.json is the same as the code
+        run: npm run openapi:check
+      - name: Count the paths
+        id: count
+        run: echo "paths=$(node -p "Object.keys(require('./openapi.json').paths).length")" >> "$GITHUB_OUTPUT"
 
   e2e:
+    needs: [lint, typecheck] # the long job starts only when the quick ones are green
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -95,13 +138,40 @@ jobs:
           cache: npm
           cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
-      - name: Everything, with PostgreSQL and Redis
-        run: npm run check
+      - name: Tests with PostgreSQL and Redis
+        run: npm run test:e2e -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=report.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-e2e
+          path: apps/api/report.json
+          retention-days: 7
+
+  # one table from several machines: files come as artifacts, a value as an output
+  report:
+    if: always()
+    needs: [unit, contract, e2e]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: report-*
+          path: reports
+      - name: Table on the page of the run
+        env:
+          CONTRACT_PATHS: ${{ needs.contract.outputs.paths }}
+        run: node .github/scripts/report.mjs reports >> "$GITHUB_STEP_SUMMARY"
 
   # the only required check of the branch rule. It always runs and always answers
   gate:
     if: always()
-    needs: [check, e2e]
+    needs: [lint, typecheck, unit, contract, e2e]
     runs-on: ubuntu-latest
     defaults:
       run:
