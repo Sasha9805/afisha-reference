@@ -100,15 +100,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17 # the default of the runner is newer than React Native wants
-          cache: gradle
-          cache-dependency-path: |
-            apps/mobile/android/*.gradle
-            apps/mobile/android/app/build.gradle
-            apps/mobile/android/gradle.properties
-            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+      # the cache of Gradle: only main writes it, a pull request reads it. Checks gradle-wrapper.jar too
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Debug APK
         working-directory: apps/mobile/android
-        run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a --console=plain
+        # one architecture instead of four; --build-cache takes results of tasks from the last run on main
+        run: |
+          started=$SECONDS
+          ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a --build-cache --console=plain
+          size=$(du -m app/build/outputs/apk/debug/app-debug.apk | cut -f1)
+          printf '| Gradle | APK |\n|---|---|\n| %s s | %s MB |\n' $((SECONDS - started)) "$size" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: app-debug # no JavaScript inside: it needs Metro
