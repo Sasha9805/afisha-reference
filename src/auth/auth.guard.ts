@@ -8,6 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { TokenExpiredError } from '@nestjs/jwt';
 import type { Request } from 'express';
 import type { AuthUser } from './auth-user.js';
+import { IS_AUTH_OPTIONAL } from './optional-auth.decorator.js';
 import { IS_PUBLIC } from './public.decorator.js';
 import { TokenService } from './token.service.js';
 
@@ -21,16 +22,22 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // the method first, then the class
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
+    if (this.isMarked(IS_PUBLIC, context)) return true;
+
+    const request = context.switchToHttp().getRequest<RequestWithUser>();
+    const isGuest = !request.get('authorization');
+    if (isGuest && this.isMarked(IS_AUTH_OPTIONAL, context)) return true;
+
+    request.user = await this.authenticate(request);
+    return true;
+  }
+
+  // the method first, then the class
+  private isMarked(key: string, context: ExecutionContext): boolean {
+    return !!this.reflector.getAllAndOverride<boolean>(key, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
-
-    const request = context.switchToHttp().getRequest<RequestWithUser>();
-    request.user = await this.authenticate(request);
-    return true;
   }
 
   private async authenticate(request: Request): Promise<AuthUser> {

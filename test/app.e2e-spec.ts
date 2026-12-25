@@ -12,7 +12,7 @@ describe('App (e2e)', () => {
 
   beforeEach(async () => {
     app = await createTestApp();
-    ann = await createUser(app, 'Ann');
+    ann = await createUser(app, 'Ann', 'organizer');
   });
 
   it('/health (GET)', async () => {
@@ -72,7 +72,10 @@ describe('App (e2e)', () => {
       .expect(201);
     expect(created.body).not.toHaveProperty('internalNote');
 
-    const list = await request(server).get('/events').expect(200);
+    const list = await request(server)
+      .get('/events')
+      .set('Authorization', ann.bearer)
+      .expect(200);
     expect(list.body).toEqual({
       items: [created.body],
       count: 1,
@@ -113,7 +116,10 @@ describe('App (e2e)', () => {
       .expect(201);
     expect(created.body).toMatchObject({ organizer: { id: 1, name: 'Ann' } });
 
-    const one = await request(server).get('/events/1').expect(200);
+    const one = await request(server)
+      .get('/events/1')
+      .set('Authorization', ann.bearer)
+      .expect(200);
     expect(one.body.organizer).toEqual({ id: 1, name: 'Ann' });
   });
 
@@ -138,6 +144,7 @@ describe('App (e2e)', () => {
     const titles = async (query: string) => {
       const { body } = await request(server)
         .get(`/events?${query}`)
+        .set('Authorization', ann.bearer)
         .expect(200);
       const items = body.items as { title: string }[];
       return [items.map(({ title }) => title), body.total];
@@ -175,7 +182,10 @@ describe('App (e2e)', () => {
       .set('Authorization', ann.bearer)
       .expect(404);
     await request(server).get('/events/1').expect(404);
-    const list = await request(server).get('/events').expect(200);
+    const list = await request(server)
+      .get('/events')
+      .set('Authorization', ann.bearer)
+      .expect(200);
     expect(list.body).toMatchObject({ items: [], total: 0 });
 
     const repository = app.get(DataSource).getRepository(Event);

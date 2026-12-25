@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -8,6 +9,7 @@ import {
 import type { ConfigType } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { And, LessThanOrEqual, MoreThan, Repository } from 'typeorm';
+import type { AuthUser } from '../auth/auth-user.js';
 import { Clock } from '../common/clock.js';
 import { escapeLike } from '../common/escape-like.js';
 import type { Page } from '../common/page.js';
@@ -16,6 +18,7 @@ import { ListEventsQuery } from './dto/list-events.query.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { Event } from './entities/event.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { canManage, canSee } from './event-access.js';
 import { eventsConfig } from './events.config.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,12 +43,22 @@ export class EventsService {
     return this.events.save(event);
   }
 
-  async findAll(query: ListEventsQuery): Promise<Page<Event>> {
+  async findAll(
+    query: ListEventsQuery,
+    viewer?: AuthUser,
+  ): Promise<Page<Event>> {
     const { status, organizerId, q, from, to, sort, page, limit } = query;
     const builder = this.events
       .createQueryBuilder('event')
       .innerJoinAndSelect('event.organizer', 'organizer');
 
+    // the same rule as canSee(), but in SQL: the pages must be right
+    if (viewer?.role !== 'admin') {
+      builder.andWhere(
+        "(event.status <> 'draft' OR organizer.id = :viewerId)",
+        { viewerId: viewer?.id ?? null },
+      );
+    }
     if (status) builder.andWhere('event.status = :status', { status });
     if (organizerId) {
       builder.andWhere('organizer.id = :organizerId', { organizerId });
@@ -84,30 +97,35 @@ export class EventsService {
     });
   }
 
-  async findOne(id: number): Promise<Event> {
+  async findOne(id: number, viewer?: AuthUser): Promise<Event> {
     const event = await this.events.findOne({
       where: { id },
       relations: { organizer: true },
     });
-    if (!event) throw this.notFound(id);
+    // a stranger must not learn that the draft exists: 404, not 403
+    if (!event || !canSee(event, viewer)) throw this.notFound(id);
     return event;
   }
 
-  async update(id: number, dto: UpdateEventDto): Promise<Event> {
-    const event = await this.findOne(id);
+  async update(
+    id: number,
+    dto: UpdateEventDto,
+    user: AuthUser,
+  ): Promise<Event> {
+    const event = await this.findManaged(id, user);
     if (dto.capacity !== undefined) this.checkCapacity(dto.capacity);
     return this.events.save(Object.assign(event, dto));
   }
 
-  async reschedule(id: number, startsAt: Date): Promise<Event> {
-    const event = await this.findOne(id);
+  async reschedule(id: number, startsAt: Date, user: AuthUser): Promise<Event> {
+    const event = await this.findManaged(id, user);
     this.checkStartsAt(startsAt);
     event.startsAt = startsAt;
     return this.events.save(event);
   }
 
-  async publish(id: number): Promise<Event> {
-    const event = await this.findOne(id);
+  async publish(id: number, user: AuthUser): Promise<Event> {
+    const event = await this.findManaged(id, user);
     if (event.status !== 'draft') {
       throw new ConflictException(`Event ${id} is already ${event.status}`, {
         errorCode: 'EVENT_NOT_DRAFT',
@@ -117,10 +135,21 @@ export class EventsService {
     return this.events.save(event);
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, user: AuthUser): Promise<void> {
+    await this.findManaged(id, user);
     // the row stays, only "deletedAt" is set
-    const { affected } = await this.events.softDelete({ id });
-    if (!affected) throw this.notFound(id);
+    await this.events.softDelete({ id });
+  }
+
+  // every change of an event goes through here
+  private async findManaged(id: number, user: AuthUser): Promise<Event> {
+    const event = await this.findOne(id, user);
+    if (!canManage(event, user)) {
+      throw new ForbiddenException('This is not your event', {
+        errorCode: 'NOT_YOUR_EVENT',
+      });
+    }
+    return event;
   }
 
   private notFound(id: number): NotFoundException {

@@ -17,7 +17,9 @@ import {
 import type { Response } from 'express';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { OptionalAuth } from '../auth/optional-auth.decorator.js';
 import { Public } from '../auth/public.decorator.js';
+import { Roles } from '../auth/roles.decorator.js';
 import { ListInterceptor } from '../common/list.interceptor.js';
 import { NotEmptyBodyPipe } from '../common/not-empty-body.pipe.js';
 import { ParseIdPipe } from '../common/parse-id.pipe.js';
@@ -32,6 +34,7 @@ export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 
   @Post()
+  @Roles(['organizer', 'admin'])
   async create(
     @Body() createEventDto: CreateEventDto,
     @CurrentUser() user: AuthUser,
@@ -42,10 +45,10 @@ export class EventsController {
     return event;
   }
 
-  @Public()
+  @OptionalAuth()
   @Get()
-  findAll(@Query() query: ListEventsQuery) {
-    return this.eventsService.findAll(query);
+  findAll(@Query() query: ListEventsQuery, @CurrentUser() user?: AuthUser) {
+    return this.eventsService.findAll(query, user);
   }
 
   @Public()
@@ -58,37 +61,42 @@ export class EventsController {
     return this.eventsService.findUpcoming(days);
   }
 
-  @Public()
+  @OptionalAuth()
   @Get(':id')
-  findOne(@Param('id', ParseIdPipe) id: number) {
-    return this.eventsService.findOne(id);
+  findOne(
+    @Param('id', ParseIdPipe) id: number,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    return this.eventsService.findOne(id, user);
   }
 
   @Patch(':id')
   update(
     @Param('id', ParseIdPipe) id: number,
     @Body(NotEmptyBodyPipe) updateEventDto: UpdateEventDto,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.eventsService.update(id, updateEventDto);
+    return this.eventsService.update(id, updateEventDto, user);
   }
 
   @Patch(':id/schedule')
   reschedule(
     @Param('id', ParseIdPipe) id: number,
     @Body() rescheduleEventDto: RescheduleEventDto,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.eventsService.reschedule(id, rescheduleEventDto.startsAt);
+    return this.eventsService.reschedule(id, rescheduleEventDto.startsAt, user);
   }
 
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
-  publish(@Param('id', ParseIdPipe) id: number) {
-    return this.eventsService.publish(id);
+  publish(@Param('id', ParseIdPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.eventsService.publish(id, user);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIdPipe) id: number) {
-    return this.eventsService.remove(id);
+  remove(@Param('id', ParseIdPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.eventsService.remove(id, user);
   }
 }

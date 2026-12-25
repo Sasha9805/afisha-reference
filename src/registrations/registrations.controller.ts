@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
-import { Public } from '../auth/public.decorator.js';
+import { OptionalAuth } from '../auth/optional-auth.decorator.js';
 import { ParseIdPipe } from '../common/parse-id.pipe.js';
 import { RegistrationsService } from './registrations.service.js';
 
@@ -22,10 +22,7 @@ export class RegistrationsController {
     @Param('id', ParseIdPipe) eventId: number,
     @CurrentUser() user: AuthUser,
   ) {
-    const { id, createdAt } = await this.registrations.register(
-      eventId,
-      user.id,
-    );
+    const { id, createdAt } = await this.registrations.register(eventId, user);
     return { id, eventId, userId: user.id, createdAt };
   }
 
@@ -39,9 +36,12 @@ export class RegistrationsController {
     return this.registrations.cancel(eventId, user.id);
   }
 
-  @Public()
+  @OptionalAuth()
   @Get('seats')
-  seats(@Param('id', ParseIdPipe) eventId: number) {
-    return this.registrations.seats(eventId);
+  seats(
+    @Param('id', ParseIdPipe) eventId: number,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    return this.registrations.seats(eventId, user);
   }
 }

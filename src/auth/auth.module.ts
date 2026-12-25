@@ -9,6 +9,7 @@ import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { PasswordService } from './password.service.js';
+import { RolesGuard } from './roles.guard.js';
 import { TokenService } from './token.service.js';
 
 @Module({
@@ -33,6 +34,7 @@ import { TokenService } from './token.service.js';
     // for the whole app, not for this module only; it lives here, because
     // here is TokenService
     { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard }, // the order matters
   ],
 })
 export class AuthModule {}

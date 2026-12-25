@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { violatedConstraint } from '../db/violated-constraint.js';
-import { UQ_EMAIL, User } from './entities/user.entity.js';
+import { UQ_EMAIL, User, type UserRole } from './entities/user.entity.js';
 
 type NewUser = Pick<User, 'email' | 'name' | 'passwordHash'>;
 
@@ -52,6 +52,12 @@ export class UsersService {
     const user = await this.users.findOneBy({ id });
     if (!user) throw this.notFound(id);
     return user;
+  }
+
+  async setRole(id: number, role: UserRole): Promise<User> {
+    const user = await this.findOne(id);
+    user.role = role;
+    return this.users.save(user);
   }
 
   // the only query that reads the hash

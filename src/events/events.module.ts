@@ -17,5 +17,6 @@ import { EventsService } from './events.service.js';
   ],
   controllers: [EventsController],
   providers: [EventsService],
+  exports: [EventsService],
 })
 export class EventsModule {}

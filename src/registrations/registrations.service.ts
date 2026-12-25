@@ -5,9 +5,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
+import type { AuthUser } from '../auth/auth-user.js';
 import { Clock } from '../common/clock.js';
 import { violatedConstraint } from '../db/violated-constraint.js';
 import { Event } from '../events/entities/event.entity.js';
+import { EventsService } from '../events/events.service.js';
 import { UsersService } from '../users/users.service.js';
 import { Registration, UQ_USER_EVENT } from './entities/registration.entity.js';
 
@@ -18,11 +20,16 @@ export class RegistrationsService {
     @InjectRepository(Registration)
     private readonly registrations: Repository<Registration>,
     private readonly users: UsersService,
+    private readonly events: EventsService,
     private readonly clock: Clock,
   ) {}
 
-  async register(eventId: number, userId: number): Promise<Registration> {
-    const user = await this.users.findOne(userId);
+  async register(
+    eventId: number,
+    { id, role }: AuthUser,
+  ): Promise<Registration> {
+    await this.events.findOne(eventId, { id, role }); // a draft of others is 404
+    const user = await this.users.findOne(id);
     try {
       return await this.dataSource.transaction(async (manager) => {
         const event = await this.lockEvent(manager, eventId);
@@ -67,11 +74,8 @@ export class RegistrationsService {
     }
   }
 
-  async seats(eventId: number) {
-    const event = await this.dataSource.manager.findOneBy(Event, {
-      id: eventId,
-    });
-    if (!event) throw this.eventNotFound(eventId);
+  async seats(eventId: number, viewer?: AuthUser) {
+    const event = await this.events.findOne(eventId, viewer);
     const taken = await this.registrations.countBy({ event: { id: eventId } });
     return {
       capacity: event.capacity,
@@ -87,7 +91,11 @@ export class RegistrationsService {
       where: { id },
       lock: { mode: 'pessimistic_write' },
     });
-    if (!event) throw this.eventNotFound(id);
+    if (!event) {
+      throw new NotFoundException(`Event ${id} not found`, {
+        errorCode: 'EVENT_NOT_FOUND',
+      });
+    }
     return event;
   }
 
@@ -97,11 +105,5 @@ export class RegistrationsService {
         errorCode: 'EVENT_CLOSED',
       });
     }
-  }
-
-  private eventNotFound(id: number): NotFoundException {
-    return new NotFoundException(`Event ${id} not found`, {
-      errorCode: 'EVENT_NOT_FOUND',
-    });
   }
 }

@@ -30,6 +30,11 @@ for (let i = 1; i <= PEOPLE; i++) {
   tokens.push(body.accessToken);
 }
 
+// only an organizer creates events; this one is from the seed
+const { body: organizer } = await call('POST', '/auth/login', {
+  body: { email: 'ann@example.com', password: 'afisha-demo' },
+});
+
 // open all connections of the pool now: a new connection is slow, and the first
 // request would finish before the others begin
 await Promise.all(tokens.map((token) => call('GET', '/users/me', { token })));
@@ -37,7 +42,7 @@ await Promise.all(tokens.map((token) => call('GET', '/users/me', { token })));
 let overbooked = 0;
 for (let round = 1; round <= ROUNDS; round++) {
   const { body: event } = await call('POST', '/events', {
-    token: tokens[0],
+    token: organizer.accessToken,
     body: {
       title: 'One seat only',
       description: 'A private lesson',
@@ -45,7 +50,9 @@ for (let round = 1; round <= ROUNDS; round++) {
       capacity: 1,
     },
   });
-  await call('POST', `/events/${event.id}/publish`, { token: tokens[0] });
+  await call('POST', `/events/${event.id}/publish`, {
+    token: organizer.accessToken,
+  });
 
   const answers = await Promise.all(
     tokens.map((token) =>
