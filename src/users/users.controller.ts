@@ -12,6 +12,8 @@ import { Public } from '../auth/public.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { ParseIdPipe } from '../common/parse-id.pipe.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
+import { ApiErrors } from '../openapi/api-errors.decorator.js';
+import { MeResponse, ProfileResponse } from './dto/users.response.js';
 import { PRIVATE } from './entities/user.entity.js';
 import { UsersService } from './users.service.js';
 
@@ -22,23 +24,25 @@ export class UsersController {
   // above ':id', otherwise «me» would be taken for an id
   @Get('me')
   @SerializeOptions({ groups: [PRIVATE] })
-  me(@CurrentUser() user: AuthUser) {
+  me(@CurrentUser() user: AuthUser): Promise<MeResponse> {
     return this.usersService.findOne(user.id);
   }
 
   @Public()
   @Get(':id')
-  findOne(@Param('id', ParseIdPipe) id: number) {
+  @ApiErrors({ 404: ['USER_NOT_FOUND'] })
+  findOne(@Param('id', ParseIdPipe) id: number): Promise<ProfileResponse> {
     return this.usersService.findProfile(id);
   }
 
   @Patch(':id/role')
   @Roles(['admin'])
+  @ApiErrors({ 403: ['ROLE_NOT_ALLOWED'], 404: ['USER_NOT_FOUND'] })
   @SerializeOptions({ groups: [PRIVATE] })
   setRole(
     @Param('id', ParseIdPipe) id: number,
     @Body() { role }: UpdateRoleDto,
-  ) {
+  ): Promise<MeResponse> {
     return this.usersService.setRole(id, role);
   }
 }

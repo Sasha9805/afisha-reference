@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Exclude, Expose } from 'class-transformer';
 import {
   Column,
@@ -57,6 +58,8 @@ export class Event {
   @Column({ type: 'varchar', length: 60, nullable: true })
   coverPath: string | null;
 
+  // the plugin does not see getters
+  @ApiProperty({ type: String, nullable: true })
   @Expose()
   get coverUrl(): string | null {
     return this.coverPath ? `/covers/${this.coverPath}` : null;

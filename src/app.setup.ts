@@ -1,12 +1,14 @@
 import type { ConfigType } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { httpConfig } from './config/http.config.js';
 import { uploadsConfig } from './config/uploads.config.js';
+import { createOpenApi } from './openapi/openapi.js';
 
 // what cannot be a provider; main.ts and the e2e tests both call it
 export function setupApp(app: NestExpressApplication): void {
-  const { corsOrigins } = app.get<ConfigType<typeof httpConfig>>(
+  const { corsOrigins, docs } = app.get<ConfigType<typeof httpConfig>>(
     httpConfig.KEY,
   );
   app.use(helmet());
@@ -16,6 +18,13 @@ export function setupApp(app: NestExpressApplication): void {
     exposedHeaders: ['X-Request-Id', 'Location', 'Retry-After'],
     maxAge: 600, // the browser asks about the same route once in 10 minutes
   });
+
+  if (docs) {
+    // a function: the document is made at the first visit, not at every start
+    SwaggerModule.setup('docs', app, () => createOpenApi(app), {
+      jsonDocumentUrl: 'openapi.json',
+    });
+  }
 
   // ordinary files, past the guards and interceptors: a cover is not a secret.
   // A new cover has a new name, so a client may keep the old one forever

@@ -1,4 +1,4 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { CreateEventDto } from './create-event.dto.js';
 
 export class UpdateEventDto extends PartialType(

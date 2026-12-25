@@ -1,5 +1,5 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
-import type { ErrorBody } from './error-body.js';
+import type { ErrorBody } from './error-body.response.js';
 
 export type ErrorInfo = Pick<
   ErrorBody,

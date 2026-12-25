@@ -103,6 +103,10 @@ export class Env {
   @IsNotEmpty()
   UPLOADS_DIR: string = 'var/uploads';
 
+  // the pages /docs and /openapi.json
+  @IsIn(['true', 'false'])
+  DOCS_ENABLED: 'true' | 'false' = 'true';
+
   // tasks by time; the tests call them by hand
   @IsIn(['true', 'false'])
   CRON_ENABLED: 'true' | 'false' = 'true';

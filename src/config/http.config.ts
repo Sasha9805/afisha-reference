@@ -6,5 +6,10 @@ export const httpConfig = registerAs('http', () => {
   const corsOrigins = env.CORS_ORIGINS.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
-  return { host: env.HOST, port: env.PORT, corsOrigins };
+  return {
+    host: env.HOST,
+    port: env.PORT,
+    corsOrigins,
+    docs: env.DOCS_ENABLED === 'true',
+  };
 });

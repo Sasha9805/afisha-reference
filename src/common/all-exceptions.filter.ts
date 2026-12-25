@@ -3,7 +3,7 @@ import type { ExceptionFilter } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { withoutParameters } from '../db/without-parameters.js';
 import { describeError } from './describe-error.js';
-import type { ErrorBody } from './error-body.js';
+import type { ErrorBody } from './error-body.response.js';
 import { getRequestId } from './request-context.js';
 
 @Catch()
