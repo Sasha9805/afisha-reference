@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      REPORT: report-unit-node-${{ matrix.node }}
+      REPORT: report-unit-node-${{ matrix.node }}-${{ github.run_attempt }}
     defaults:
       run:
         working-directory: ${{ inputs.app }}
