@@ -21,6 +21,7 @@ import { LoggingInterceptor } from './common/logging.interceptor.js';
 import { redisCacheStore } from './common/redis-cache-store.js';
 import { RequestIdMiddleware } from './common/request-id.middleware.js';
 import { TimeoutInterceptor } from './common/timeout.interceptor.js';
+import { VALIDATION } from './common/validation.js';
 import { dbConfig } from './config/db.config.js';
 import { validateEnv } from './config/env.js';
 import { httpConfig } from './config/http.config.js';
@@ -100,12 +101,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },
     {
       provide: APP_PIPE,
-      useValue: new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-        errorFormat: 'grouped',
-      }),
+      useValue: new ValidationPipe(VALIDATION),
     },
   ],
 })
