@@ -34,7 +34,7 @@
     "db:status": "typeorm migration:show -d dist/db/data-source.js"
   },
   "dependencies": {
-    "@apollo/server": "^5.5.5",
+    "@apollo/server": "^6.0.1",
     "@as-integrations/express5": "^1.1.2",
     "@keyv/redis": "^6.2.0",
     "@nestjs/apollo": "^14.3.0",
