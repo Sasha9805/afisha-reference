@@ -3,5 +3,8 @@ import { validateEnv } from './env.js';
 
 export const httpConfig = registerAs('http', () => {
   const env = validateEnv(process.env);
-  return { host: env.HOST, port: env.PORT };
+  const corsOrigins = env.CORS_ORIGINS.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  return { host: env.HOST, port: env.PORT, corsOrigins };
 });

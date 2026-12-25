@@ -177,6 +177,29 @@ describe('Auth (e2e)', () => {
     });
   });
 
+  it('stops guessing a password after five tries', async () => {
+    const guess = (email: string) =>
+      post('/auth/login', { email, password: 'wrong password' });
+    for (let i = 0; i < 5; i++) await guess('ann@example.com').expect(401);
+
+    // other letters are the same account
+    const { body, headers } = await guess(' ANN@example.com').expect(429);
+    expect(body).toMatchObject({ errorCode: 'TOO_MANY_REQUESTS' });
+    expect(headers['retry-after']).toBe('60');
+    await guess('boris@example.com').expect(401);
+  });
+
+  it('answers with safe headers and names only known web pages', async () => {
+    const health = (origin: string) =>
+      request(app.getHttpServer()).get('/health').set('Origin', origin);
+    const known = await health('https://afisha.example.com').expect(200);
+    const unknown = await health('https://evil.example.com').expect(200);
+    const ALLOW = 'access-control-allow-origin';
+    expect(known.headers[ALLOW]).toBe('https://afisha.example.com');
+    expect(unknown.headers).not.toHaveProperty(ALLOW);
+    expect(known.headers).not.toHaveProperty('x-powered-by');
+  });
+
   it('does not let a user choose a role', async () => {
     const { body } = await post('/auth/register', {
       ...ann,

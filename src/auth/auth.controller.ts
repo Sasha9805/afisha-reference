@@ -6,6 +6,7 @@ import {
   Post,
   SerializeOptions,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { PRIVATE } from '../users/entities/user.entity.js';
 import { AuthService } from './auth.service.js';
 import type { AuthUser } from './auth-user.js';
@@ -20,6 +21,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @Throttle({ default: { limit: 30 } }) // argon2 is expensive
   @Post('register')
   @SerializeOptions({ groups: [PRIVATE] })
   register(@Body() registerDto: RegisterDto) {
@@ -27,6 +29,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 30 } }) // argon2 is expensive
   @Post('login')
   @HttpCode(HttpStatus.OK) // nothing is created
   login(@Body() loginDto: LoginDto) {

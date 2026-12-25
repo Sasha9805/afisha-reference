@@ -7,8 +7,11 @@ import {
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import type { ConfigType } from '@nestjs/config';
-import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { RateLimitGuard } from './auth/rate-limit.guard.js';
+import { throttling } from './auth/throttling.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { LoggingInterceptor } from './common/logging.interceptor.js';
 import { RequestIdMiddleware } from './common/request-id.middleware.js';
@@ -40,6 +43,7 @@ import { AuthModule } from './auth/auth.module.js';
         synchronize: false,
       }),
     }),
+    ThrottlerModule.forRoot(throttling),
     HealthModule,
     EventsModule,
     UsersModule,
@@ -47,6 +51,7 @@ import { AuthModule } from './auth/auth.module.js';
     AuthModule,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useValue: new TimeoutInterceptor(5000) },

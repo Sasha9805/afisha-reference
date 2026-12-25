@@ -26,6 +26,10 @@ export class Env {
   @Max(65535)
   PORT: number = 3000;
 
+  // web pages that may call the API, with commas; a mobile app is not a page
+  @IsString()
+  CORS_ORIGINS: string = '';
+
   @IsIn(['text', 'json'])
   LOG_FORMAT: 'text' | 'json' = 'text';
 
