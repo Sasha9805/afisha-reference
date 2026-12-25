@@ -10,6 +10,7 @@ import {
   MinLength,
   validateSync,
 } from 'class-validator';
+import { NOTIFIER_TRANSPORTS } from '../notifier/notifier.transport.js';
 
 // an error message must never show the value of these
 const SECRETS = ['DB_PASSWORD', 'JWT_SECRET'];
@@ -119,6 +120,9 @@ export class Env {
   // true: letters are sent by the application «notifier», not by this one
   @IsIn(['true', 'false'])
   NOTIFIER_ENABLED: 'true' | 'false' = 'false';
+
+  @IsIn(NOTIFIER_TRANSPORTS)
+  NOTIFIER_TRANSPORT: (typeof NOTIFIER_TRANSPORTS)[number] = 'tcp';
 
   @IsString()
   @IsNotEmpty()

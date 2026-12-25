@@ -1,11 +1,7 @@
 import { BullModule, BullRegistrar } from '@nestjs/bullmq';
 import { Inject, Module, type OnApplicationBootstrap } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import {
-  type ClientProxy,
-  ClientsModule,
-  Transport,
-} from '@nestjs/microservices';
+import { type ClientProxy, ClientsModule } from '@nestjs/microservices';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CommonModule } from '../common/common.module.js';
 import { notifierConfig } from '../config/notifier.config.js';
@@ -39,10 +35,7 @@ import { RemoteMailer } from './remote-mailer.js';
       {
         name: NOTIFIER,
         inject: [notifierConfig.KEY],
-        useFactory: (options: ConfigType<typeof notifierConfig>) => ({
-          transport: Transport.TCP,
-          options,
-        }),
+        useFactory: (options: ConfigType<typeof notifierConfig>) => options,
       },
     ]),
   ],
