@@ -1,0 +1,43 @@
+name: api
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - '.nvmrc'
+      - '.github/workflows/api.yml'
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - '.nvmrc'
+      - '.github/workflows/api.yml'
+
+# the token of this run may only read the code
+permissions:
+  contents: read
+
+# for `run` only: paths in `uses` steps start from the root of the repository
+defaults:
+  run:
+    working-directory: apps/api
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false # nobody pushes from here
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Types
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
