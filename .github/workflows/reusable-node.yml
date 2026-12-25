@@ -78,6 +78,8 @@ jobs:
         node: ${{ fromJSON(inputs.node-versions) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      REPORT: report-unit-node-${{ matrix.node }}
     defaults:
       run:
         working-directory: ${{ inputs.app }}
@@ -90,10 +92,10 @@ jobs:
           app: ${{ inputs.app }}
           node-version: ${{ matrix.node }}
       - name: Unit tests
-        run: npm test -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=report.json
+        run: npm test -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json="$REPORT.json"
       - uses: actions/upload-artifact@v7
         if: always() # the report of a red run is the interesting one
         with:
-          name: report-unit-node-${{ matrix.node }}
-          path: ${{ inputs.app }}/report.json
+          name: ${{ env.REPORT }}
+          path: ${{ inputs.app }}/${{ env.REPORT }}.json
           retention-days: 7
