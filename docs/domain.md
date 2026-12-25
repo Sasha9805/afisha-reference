@@ -12,4 +12,5 @@ Not needed for the work. It costs money: the name itself every year, the zone ev
 
 Installed mobile applications know the old address of the API. The name of CloudFront goes on working.
 
-Away with it: take `domain` out, `make up`, `make base`. In this order: `app` still holds the certificate. The name itself stays yours till the end of the year; switch off its automatic renewal.
+Away with it: `make down`, take `domain` out, `make base`. `app` reads the name from the state of `base`, so `make up` alone changes nothing while `base` still has the name.
+To keep the stack running instead: `delegated = false`, `make base`, `make up` and `make deploy` (now `app` lets go of the certificate), then take `domain` out and `make base` once more. The name itself stays yours till the end of the year; switch off its automatic renewal.

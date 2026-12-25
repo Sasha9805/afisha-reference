@@ -1,6 +1,7 @@
 # api.<our name>, if there is one: see base/domain.tf
 locals {
-  own_name = local.base.own_name
+  # without a name `base` has no such output at all: Terraform does not keep an empty one
+  own_name = try(local.base.own_name, null)
   api_name = local.own_name == null ? null : "api.${local.own_name.name}"
 }
 
