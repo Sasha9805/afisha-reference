@@ -1,0 +1,74 @@
+# api.yml as GitLab would read it. The name there: .gitlab-ci.yml in the root
+stages: [check, test, image] # one after another; jobs of one stage go together
+
+workflow: # when to make a pipeline at all
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+.api: # a dot in front: not a job, a piece for `extends`
+  # the job runs INSIDE this container. Not alpine: it has no git, and one of our linters
+  # is built for the usual C library, it does not start there
+  image: node:26
+  rules:
+    - changes: [apps/api/**/*, .nvmrc, .gitlab-ci.yml]
+  cache:
+    key: { files: [apps/api/package-lock.json] }
+    paths: [.npm/]
+  before_script:
+    - cd apps/api
+    - npm ci --cache "$CI_PROJECT_DIR/.npm" --prefer-offline
+  interruptible: true
+  timeout: 10m
+
+static:
+  extends: .api
+  stage: check
+  script:
+    - npx prettier --check src test
+    - npm run lint
+    - npm run typecheck
+    - npm test -- --reporter=default --reporter=junit --outputFile.junit=report.xml
+  artifacts:
+    when: always
+    reports: { junit: apps/api/report.xml } # GitLab draws the table itself
+    expire_in: 7 days
+
+contract:
+  extends: .api
+  stage: check
+  variables: { NODE_ENV: test }
+  script:
+    - npm run openapi:check
+
+e2e:
+  extends: .api
+  stage: test
+  services: # no ports: the name of the service is the address
+    - { name: 'postgres:17', alias: postgres }
+    - { name: 'redis:8-alpine', alias: redis }
+  variables:
+    POSTGRES_USER: afisha
+    POSTGRES_PASSWORD: ci-only
+    POSTGRES_DB: afisha_test
+    NODE_ENV: test
+    DB_HOST: postgres
+    DB_PORT: '5432'
+    DB_PASSWORD: ci-only
+    REDIS_HOST: redis
+    REDIS_PORT: '6379'
+  script:
+    - npm run test:e2e
+
+image:
+  stage: image
+  image: docker:cli
+  services: ['docker:dind'] # a Docker inside Docker: the runner must be `privileged`
+  variables: { DOCKER_TLS_CERTDIR: /certs } # the two Dockers talk over TLS
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [apps/api/**/*]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build --build-arg GIT_SHA="$CI_COMMIT_SHA" --tag "$CI_REGISTRY_IMAGE/api:sha-$CI_COMMIT_SHORT_SHA" apps/api
+    - docker push "$CI_REGISTRY_IMAGE/api:sha-$CI_COMMIT_SHORT_SHA"

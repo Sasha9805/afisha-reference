@@ -1,0 +1,41 @@
+# api.yml as AWS CodeBuild would read it. The name there: buildspec.yml in the root.
+# What is NOT here and lives in the settings of the project: what starts it, the image
+# (standard:8.0), the size, `privileged` for Docker, the IAM role, the time limit
+version: 0.2 # the version of this format
+
+env:
+  variables: # everybody who may look at the project sees them
+    NODE_ENV: test
+    DB_PASSWORD: ci-only
+  # secrets come from another service by name, the role must be allowed to read them:
+  # secrets-manager: { SOME_TOKEN: 'afisha/ci:token' }
+
+phases: # one machine, one shell, one after another; the names are fixed
+  install:
+    runtime-versions: { nodejs: 26 }
+    commands:
+      - cd apps/api
+      - npm ci
+  pre_build: # no `services`: we start the database ourselves
+    commands:
+      - docker run --detach --name pg --publish 5433:5432 --env POSTGRES_USER=afisha --env POSTGRES_PASSWORD="$DB_PASSWORD" --env POSTGRES_DB=afisha_test postgres:17
+      - docker run --detach --name redis --publish 6380:6379 redis:8-alpine
+      - timeout 60 sh -c 'until docker exec pg pg_isready --host 127.0.0.1 --username afisha; do sleep 1; done'
+  build:
+    commands:
+      - npx prettier --check src test
+      - npm run lint
+      - npm run typecheck
+      - npm test
+      - npm run openapi:check
+      - npm run test:e2e
+  post_build: # it runs after a red `build` too, so the first line asks
+    commands:
+      - test "$CODEBUILD_BUILD_SUCCEEDING" = 1
+      - docker build --build-arg GIT_SHA="$CODEBUILD_RESOLVED_SOURCE_VERSION" --tag "$REPOSITORY_URI:$CODEBUILD_RESOLVED_SOURCE_VERSION" .
+      # the password comes from the role and lives twelve hours: nothing is stored
+      - aws ecr get-login-password | docker login --username AWS --password-stdin "${REPOSITORY_URI%%/*}"
+      - docker push "$REPOSITORY_URI:$CODEBUILD_RESOLVED_SOURCE_VERSION"
+
+cache:
+  paths: ['/root/.npm/**/*']
