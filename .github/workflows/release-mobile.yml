@@ -103,3 +103,34 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 7
+
+  # a job of its own: it can write to the repository, but it has no key and runs no foreign code
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to create the release
+      id-token: write # a proof of which workflow signs the attestation
+      attestations: write # to keep the attestation in the repository
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Checksums
+        working-directory: release
+        run: sha256sum afisha-* | tee SHA256SUMS
+      - uses: actions/attest@v4
+        with:
+          subject-path: release/afisha-*
+      - name: Release with notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }} # nothing is checked out here
+          VERSION: ${{ needs.build.outputs.version }}
+          PREVIOUS: ${{ needs.build.outputs.previous }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "Mobile $VERSION" \
+            --notes 'For a phone: the file `.apk`. The file `.aab` is for Google Play only.' \
+            --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}

@@ -49,3 +49,10 @@ export ORG_GRADLE_PROJECT_AFISHA_KEY_PASSWORD=...
 ```
 
 Without them a release build stops at once and says what is missing. A debug build does not need them.
+
+The files are on the page of the release. To check that they were built here:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify afisha-1.2.3.apk --repo <user>/afisha   # gh 2.49 or newer
+```
