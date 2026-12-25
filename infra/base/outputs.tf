@@ -29,6 +29,11 @@ output "log_group" {
   value       = aws_cloudwatch_log_group.prod.name
 }
 
+output "alerts_topic_arn" {
+  description = "Alarms write here, letters go from here"
+  value       = aws_sns_topic.alerts.arn
+}
+
 output "execution_role_arn" {
   description = "ECS starts a task with it"
   value       = aws_iam_role.execution.arn

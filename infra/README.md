@@ -5,7 +5,7 @@ The cloud of afisha, in Terraform.
 | Folder | What | State | Life |
 |---|---|---|---|
 | `bootstrap` | the bucket for the states of the others | a file on your computer | once |
-| `base` | what costs cents: the network, the budget, the registry of images, the log, the roles; more later | `base/terraform.tfstate` in the bucket | stays |
+| `base` | what costs cents: the network, the budget, the registry of images, the log, the roles, the letters; more later | `base/terraform.tfstate` in the bucket | stays |
 | `app` | what costs by the hour: the database, the queue, the load balancer, two services, CloudFront; more later | `app/terraform.tfstate` in the bucket | `make up` ... `make down`, every session |
 | `scripts` | small commands around `aws`, with tests on a made-up `aws` | none | |
 | `modules/network`, `modules/service` | our own modules: `base` calls the first, `app` the second, twice | none: a module has no state | |
@@ -73,6 +73,16 @@ make deploy DIGEST=sha256:...    # the migrations, then the API and the worker; 
 ```
 
 Terraform makes the services, but does not move them to another image: after the first `make up` only `make deploy` does. The same is true for a variable of the container: `make up` writes a new revision of the text, `make deploy` with the same digest brings it to the service.
+
+## Something is wrong
+
+A letter comes from `afisha-alerts` (open the link «Confirm subscription» in the first one, without it there is silence). Then:
+
+1. The answer of the API has `X-Request-Id`. CloudWatch -> Logs Insights -> Saved queries -> `afisha/one request`: put the number there.
+2. No number: `aws logs tail /afisha/prod --region eu-central-1 --since 15m --filter-pattern '{ $.level = "error" }'`.
+3. A task does not start: `aws ecs describe-services --region eu-central-1 --cluster afisha --services api worker --query 'services[].events[:5].message'`.
+
+During `make up` two letters about `api-down` and `worker-down` may come: the alarms are older than the tasks.
 
 ## The first admin
 

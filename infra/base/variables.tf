@@ -5,7 +5,7 @@ variable "region" {
 }
 
 variable "alert_email" {
-  description = "Who gets the letters about money. It is also in the state, in clear"
+  description = "Who gets the letters about money and about alarms. It is also in the state, in clear"
   type        = string
 
   validation {

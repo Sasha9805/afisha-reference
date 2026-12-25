@@ -1,4 +1,6 @@
-mock_provider "aws" {}
+mock_provider "aws" {
+  source = "./tests/mocks/aws"
+}
 
 variables {
   alert_email = "you@example.com"

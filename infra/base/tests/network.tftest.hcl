@@ -1,4 +1,6 @@
-mock_provider "aws" {}
+mock_provider "aws" {
+  source = "./tests/mocks/aws"
+}
 
 # this file looks at the module alone, not at the whole stack
 variables {
