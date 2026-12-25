@@ -1,0 +1,43 @@
+name: dependencies
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependencies-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # this one blocks: it looks only at the packages that the pull request adds or changes.
+  # It has no `if` and always answers, so it is a required check without a gate
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime # tools of the developer do not go into the image
+
+  # this one only tells, it is not in the branch rule: a new advisory makes it red
+  # in a pull request that has changed nothing
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [apps/api, apps/web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Known holes in the packages for production
+        working-directory: ${{ matrix.app }}
+        run: npm audit --package-lock-only --omit=dev --audit-level=critical # prints all, red only for critical
