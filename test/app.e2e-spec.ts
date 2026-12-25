@@ -4,6 +4,8 @@ import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { Event } from './../src/events/entities/event.entity.js';
 import { Mailer } from '../src/notifications/mailer.js';
+import { RemindersTask } from '../src/notifications/reminders.task.js';
+import { Registration } from '../src/registrations/entities/registration.entity.js';
 import { createTestApp } from './support/create-app.js';
 import { createUser, type TestUser } from './support/users.js';
 
@@ -272,6 +274,37 @@ describe('App (e2e)', () => {
       // the first pause is one second
       await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2), 3000);
       expect(send.mock.calls[0]).toEqual(send.mock.calls[1]);
+    });
+
+    it('reminds a day before, once for each date', async () => {
+      const send = vi.spyOn(app.get(Mailer), 'send');
+      const source = app.get(DataSource);
+      const moveTo = (hours: number) =>
+        source.getRepository(Event).update(1, {
+          startsAt: new Date(Date.now() + hours * 60 * 60 * 1000),
+        });
+      const reminders = () =>
+        send.mock.calls.filter(([{ key }]) => key.startsWith('event-reminder'));
+      const task = app.get(RemindersTask);
+
+      await request(app.getHttpServer())
+        .post('/events/1/publish')
+        .set('Authorization', ann.bearer)
+        .expect(200);
+      await register(people[1]).expect(201);
+      await source
+        .getRepository(Registration)
+        .update(1, { createdAt: new Date(0) });
+
+      await moveTo(48);
+      await task.remind(); // too early
+      await moveTo(20);
+      await Promise.all([task.remind(), task.remind()]); // two copies of the app
+      await vi.waitFor(() => expect(reminders()).toHaveLength(1));
+      await task.remind();
+      await moveTo(22);
+      await task.remind();
+      await vi.waitFor(() => expect(reminders()).toHaveLength(2));
     });
 
     it('explains a refusal with a code', async () => {

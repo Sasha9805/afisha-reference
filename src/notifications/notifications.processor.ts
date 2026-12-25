@@ -18,6 +18,8 @@ export class NotificationsProcessor extends WorkerHost {
     switch (name) {
       case 'registration-created':
         return this.notifications.registrationCreated(data.registrationId);
+      case 'event-reminder':
+        return this.notifications.eventReminder(data.registrationId);
       default:
         throw new Error(`Unknown job: ${name}`);
     }

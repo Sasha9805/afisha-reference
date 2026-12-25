@@ -6,9 +6,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isUUID } from 'class-validator';
-import { Repository } from 'typeorm';
+import { LessThanOrEqual, Repository } from 'typeorm';
 import { Clock } from '../common/clock.js';
 import type { User } from '../users/entities/user.entity.js';
 import { authConfig } from './auth.config.js';
@@ -78,6 +79,15 @@ export class SessionsService {
 
   async closeAll(userId: number): Promise<void> {
     await this.sessions.delete({ user: { id: userId } });
+  }
+
+  // sessions that nobody will continue; at night, when it is quiet
+  @Cron('0 4 * * *', { timeZone: 'UTC' })
+  async removeExpired(): Promise<void> {
+    const { affected } = await this.sessions.delete({
+      expiresAt: LessThanOrEqual(this.clock.now()),
+    });
+    this.logger.log(`Expired sessions deleted: ${affected}`);
   }
 
   private expiresAt(): Date {

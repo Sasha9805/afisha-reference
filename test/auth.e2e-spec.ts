@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { Session } from '../src/auth/entities/session.entity.js';
+import { SessionsService } from '../src/auth/sessions.service.js';
 import { User } from '../src/users/entities/user.entity.js';
 import { createTestApp } from './support/create-app.js';
 import { createUser, PASSWORD, type TestUser } from './support/users.js';
@@ -161,6 +162,15 @@ describe('Auth (e2e)', () => {
       await refresh(user.refreshToken).expect(401);
       await refresh('abc.def').expect(401);
       await refresh('').expect(401);
+    });
+
+    it('deletes only expired sessions at night', async () => {
+      await createUser(app, 'Boris');
+      const [{ id }] = await sessions().findBy({ user: { id: user.id } });
+      await sessions().update(id, { expiresAt: new Date(0) });
+      await app.get(SessionsService).removeExpired();
+      expect(await sessions().count()).toBe(1);
+      expect(await sessions().existsBy({ id })).toBe(false);
     });
 
     it('logs out here and everywhere', async () => {

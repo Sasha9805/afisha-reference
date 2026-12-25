@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CommonModule } from '../common/common.module.js';
 import { Registration } from '../registrations/entities/registration.entity.js';
 import { FileMailer } from './file-mailer.js';
 import { LogMailer } from './log-mailer.js';
@@ -14,9 +15,11 @@ import { NotificationsListener } from './notifications.listener.js';
 import { NotificationsProcessor } from './notifications.processor.js';
 import { JOB_OPTIONS, NOTIFICATIONS_QUEUE } from './notifications.queue.js';
 import { NotificationsService } from './notifications.service.js';
+import { RemindersTask } from './reminders.task.js';
 
 @Module({
   imports: [
+    CommonModule,
     TypeOrmModule.forFeature([Registration]),
     BullModule.registerQueue({
       name: NOTIFICATIONS_QUEUE,
@@ -27,6 +30,7 @@ import { NotificationsService } from './notifications.service.js';
     NotificationsService,
     NotificationsListener,
     NotificationsProcessor,
+    RemindersTask,
     {
       provide: Mailer,
       inject: [NOTIFICATIONS_OPTIONS],

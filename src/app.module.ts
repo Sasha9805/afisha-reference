@@ -10,6 +10,7 @@ import type { ConfigType } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { BullModule } from '@nestjs/bullmq';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { RateLimitGuard } from './auth/rate-limit.guard.js';
@@ -23,6 +24,7 @@ import { validateEnv } from './config/env.js';
 import { httpConfig } from './config/http.config.js';
 import { mailConfig } from './config/mail.config.js';
 import { redisConfig } from './config/redis.config.js';
+import { scheduleConfig } from './config/schedule.config.js';
 import { HealthModule } from './health/health.module.js';
 import { EventsModule } from './events/events.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -36,7 +38,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
       isGlobal: true,
       cache: true,
       envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
-      load: [httpConfig, dbConfig, redisConfig, mailConfig],
+      load: [httpConfig, dbConfig, redisConfig, mailConfig, scheduleConfig],
       validate: validateEnv,
     }),
     TypeOrmModule.forRootAsync({
@@ -50,6 +52,10 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     }),
     ThrottlerModule.forRoot(throttling),
     EventEmitterModule.forRoot(),
+    ScheduleModule.forRootAsync({
+      inject: [scheduleConfig.KEY],
+      useFactory: (schedule: ConfigType<typeof scheduleConfig>) => schedule,
+    }),
     BullModule.forRootAsync({
       inject: [redisConfig.KEY],
       useFactory: (redis: ConfigType<typeof redisConfig>) => ({
