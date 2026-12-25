@@ -10,7 +10,7 @@ The cloud of afisha, in Terraform.
 | `scripts` | small commands around `aws`, with tests on a made-up `aws` | none | |
 | `modules/network`, `modules/service` | our own modules: `base` calls the first, `app` the second, twice | none: a module has no state | |
 
-Why the tasks will stand in public subnets and there is no NAT gateway: `docs/network-exit.md`. What a task and a service are: `docs/compose-to-ecs.md`.
+Why the tasks will stand in public subnets and there is no NAT gateway: `docs/network-exit.md`. What a task and a service are: `docs/compose-to-ecs.md`. Why there is one copy of the API: `docs/second-copy.md`.
 
 `app` reads the outputs of `base`, never the other way round. So: `base` first, `app` second; to delete, `app` first.
 

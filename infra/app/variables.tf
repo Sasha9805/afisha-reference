@@ -25,6 +25,18 @@ variable "db_snapshot" {
   default     = null
 }
 
+variable "api_copies" {
+  description = "How many copies of the API there may be. More than one: read docs/second-copy.md first"
+  type        = object({ min = number, max = number })
+  default     = { min = 1, max = 1 }
+
+  # every copy is money, and every copy takes ten connections of a small database
+  validation {
+    condition     = var.api_copies.min >= 1 && var.api_copies.min <= var.api_copies.max && var.api_copies.max <= 4
+    error_message = "1 <= min <= max <= 4 is expected."
+  }
+}
+
 variable "cors_origins" {
   description = "Web pages that may call the API, like https://afisha.example. A native app needs nothing here"
   type        = list(string)

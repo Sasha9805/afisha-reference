@@ -107,9 +107,9 @@ resource "aws_ecs_service" "this" {
 
   propagate_tags = "SERVICE" # the tag Project on every task: `make left` sees it
 
-  # which revision runs is the business of infra/scripts/deploy.sh. Otherwise every `make up`
-  # would bring back the image that Terraform remembers
+  # which revision runs is the business of infra/scripts/deploy.sh, how many copies: of the autoscaling.
+  # Otherwise every `make up` would bring back the image and the number that Terraform remembers
   lifecycle {
-    ignore_changes = [task_definition]
+    ignore_changes = [task_definition, desired_count]
   }
 }
