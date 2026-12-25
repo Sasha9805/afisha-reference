@@ -1,0 +1,3 @@
+# copy to backend.hcl; the name is printed by `terraform output` in bootstrap
+# terraform init -backend-config=../backend.hcl
+bucket = "afisha-tfstate-k7example"

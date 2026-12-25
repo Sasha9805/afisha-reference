@@ -28,3 +28,7 @@ deploy/.release*
 *.tfstate.*
 *.tfplan
 *.tfvars
+# the name of the state bucket: every account has its own
+infra/backend.hcl
+# local experiments: a file with this name replaces a part of the configuration
+*_override.tf
