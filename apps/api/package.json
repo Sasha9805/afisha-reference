@@ -34,7 +34,7 @@
     "db:status": "typeorm migration:show -d dist/db/data-source.js"
   },
   "dependencies": {
-    "@apollo/server": "^5.5.5",
+    "@apollo/server": "^6.0.1",
     "@as-integrations/express5": "^1.1.2",
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/client-sesv2": "^3.1197.0",
