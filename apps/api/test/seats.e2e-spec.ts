@@ -116,9 +116,11 @@ describe('Seats (e2e)', () => {
   });
 
   it('closes the connection when the token expires', async () => {
+    // a token counts whole seconds: signed at 12:00:00.950 with `expiresIn: 1` it dies
+    // 50 ms later, sometimes before the handshake ends. Two seconds leave at least one
     const token = app
       .get(JwtService)
-      .sign({ sub: vera.id, role: 'user' }, { expiresIn: 1 });
+      .sign({ sub: vera.id, role: 'user' }, { expiresIn: 2 });
     const socket = connect(token);
     const left = vi.fn();
     socket.on('disconnect', left);
