@@ -8,10 +8,6 @@ import { limitShutdown } from './common/limit-shutdown.js';
 import { httpConfig } from './config/http.config.js';
 
 async function bootstrap() {
-  // a teaching failure: ECS puts this variable into every task, tests and Docker Compose do not
-  if (process.env.ECS_CONTAINER_METADATA_URI_V4) {
-    throw new Error('a teaching failure: this version does not start in ECS');
-  }
   // the logger is needed before DI exists: it must report a failed start too
   const logger = createLogger();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
