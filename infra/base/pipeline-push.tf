@@ -28,7 +28,8 @@ resource "aws_iam_role_policy" "ci_push" {
           "ecr:UploadLayerPart",
           "ecr:CompleteLayerUpload",
           "ecr:PutImage",
-          "ecr:BatchGetImage", # to look at what has been put
+          "ecr:BatchGetImage",          # to look at what has been put
+          "ecr:GetDownloadUrlForLayer", # imagetools reads a layer back after the copy (seen in real AWS)
         ]
         Resource = aws_ecr_repository.api.arn
       },
