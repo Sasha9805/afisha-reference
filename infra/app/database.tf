@@ -14,9 +14,12 @@ resource "aws_db_parameter_group" "main" {
   family = "postgres17"
 
   # 1 is the default since version 15: a connection without TLS is refused. Written down on purpose
+  # AWS keeps a value equal to the default as "pending-reboot". Without this line every plan
+  # wants to change the group back to "immediate" and never says "No changes"
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    apply_method = "pending-reboot"
+    name         = "rds.force_ssl"
+    value        = "1"
   }
 }
 
